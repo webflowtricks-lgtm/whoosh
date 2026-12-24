@@ -560,24 +560,29 @@ body.processing-cursor * {
 
 .main-menu-arena-cta {
   position: relative;
-  min-width: 270px;
-  min-height: 60px;
-  padding: 0 2rem;
+  width: fit-content;
+  min-width: 0;
+  height: 66px;
+  min-height: 66px;
+  padding: 0 24px 0 2px;
+  gap: 2px;
   overflow: hidden;
-  border: 2px solid #38bdf8;
+  border: 1px solid rgba(125, 211, 252, 0.62);
   border-radius: 999px;
   isolation: isolate;
   background:
-    radial-gradient(ellipse at 28% 50%, rgba(0, 217, 255, 0.62), transparent 68%),
-    linear-gradient(110deg, #087cf0, #0758c9 58%, #073b9b);
+    radial-gradient(ellipse at 18% 50%, rgba(0, 217, 255, 0.38), transparent 58%),
+    linear-gradient(110deg, #159cff 0%, #1472e8 58%, #2151c3 100%);
   color: #fff;
-  font-family: var(--font-brush);
+  text-align: left;
+  font-family: var(--font-display);
   font-size: 1rem;
+  font-weight: 700;
   box-shadow:
-    0 0 28px rgba(14, 165, 233, 0.48),
-    inset 0 0 24px rgba(125, 211, 252, 0.3);
-  animation: arena-button-inner-glow 2.4s ease-in-out infinite;
-  transition: transform 300ms ease, border-color 300ms ease;
+    0 0 22px rgba(14, 165, 233, 0.28),
+    inset 0 0 18px rgba(56, 189, 248, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, filter 180ms ease;
 }
 
 @keyframes arena-button-inner-glow {
@@ -597,15 +602,9 @@ body.processing-cursor * {
   content: '';
   position: absolute;
   z-index: 0;
-  inset: -14px;
+  inset: 0;
   border-radius: inherit;
-  background: radial-gradient(
-    circle at 50% 45%,
-    rgba(56, 189, 248, 0.7) 0%,
-    rgba(14, 165, 233, 0.58) 48%,
-    rgba(5, 35, 60, 0.12) 82%
-  );
-  filter: blur(16px);
+  background: linear-gradient(110deg, rgba(56, 189, 248, 0.1), transparent 58%);
   pointer-events: none;
 }
 
@@ -623,20 +622,21 @@ body.processing-cursor * {
 }
 
 .main-menu-arena-cta:hover {
-  transform: scale(1.05);
-  border-color: #fff;
-  animation-play-state: paused;
+  transform: translateY(-2px);
+  border-color: #7dd3fc;
+  filter: brightness(1.12);
   box-shadow:
-    0 0 42px rgba(14, 165, 233, 0.9),
-    inset 0 0 30px rgba(56, 189, 248, 0.68);
+    0 0 26px rgba(14, 165, 233, 0.4),
+    inset 0 0 22px rgba(56, 189, 248, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .main-menu-arena-cta:active {
-  transform: scale(0.96);
+  transform: translateY(0) scale(0.98);
 }
 
 .main-menu-arena-cta:focus-visible {
-  outline: 2px solid #a5f3fc;
+  outline: 3px solid #7dd3fc;
   outline-offset: 4px;
 }
 
@@ -6061,19 +6061,17 @@ body.processing-cursor * {
  font-family: var(--font-brush);
  }
  
-/* =========================================================
-   TEXTO DO BOTÃƒO ENTRAR NA ARENA (.entrar-na-arena-label)
-   =========================================================
-   O texto agora Ã© centralizado pelo flex do prÃ³prio botÃ£o
-   (nÃ£o hÃ¡ mais imagem de fundo). A fonte Ã© a Blowbrush.
-   ========================================================= */
-.entrar-na-arena-label { 
-    z-index: 2;
-    white-space: nowrap;
-    font-family: 'Shojumaru', cursive;
-    font-size: 1.1rem;
-    letter-spacing: 0.8px;
-    text-shadow: 0 0 8px #00d2ff, 0 0 18px rgba(186, 230, 253, 0.8), 2px 2px 4px rgba(0, 0, 0, 0.9);
+.entrar-na-arena-label {
+  z-index: 2;
+  flex: 0 0 auto;
+  max-width: none;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .text-escolha-seu-time {
@@ -6629,91 +6627,123 @@ body.processing-cursor * {
   opacity: 0.9;
 }
 
-/* =========================================================
-   CLASSE ÃšNICA DO BOTÃƒO COMO JOGAR (.como-jogar-btn)
-   =========================================================
-   BotÃ£o "Como Jogar" em CSS puro, com gradiente laranja,
-   borda clara e glow. A arte do Naruto permanece atrÃ¡s dele.
-   ========================================================= */
+/* Secondary CTA styled to match the arena button's blue chakra glow. */
 .como-jogar-btn {
-  height: 48px;
-  min-width: 190px;
-  padding: 0 24px;
-  border-radius: 10px 20px 10px 20px;
+  width: 225px;
+  min-width: 225px;
+  height: 68px;
+  min-height: 68px;
+  padding: 8px 18px 8px 12px;
+  border: 1px solid rgba(125, 211, 252, 0.62);
+  border-radius: 999px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 40%),
-    linear-gradient(180deg, #fb923c 0%, #f97316 50%, #c2410c 100%);
-  border: 2px solid rgba(255, 237, 213, 0.95);
+    radial-gradient(ellipse at 18% 50%, rgba(0, 217, 255, 0.2), transparent 58%),
+    linear-gradient(110deg, rgba(8, 63, 117, 0.94), rgba(8, 35, 83, 0.96) 58%, rgba(6, 26, 64, 0.96));
+  text-align: left;
+  isolation: isolate;
+  overflow: hidden;
   box-shadow:
-    0 0 0 3px rgba(194, 65, 12, 0.45),
-    0 0 16px rgba(249, 115, 22, 0.45),
-    0 0 36px rgba(249, 115, 22, 0.2),
-    inset 0 2px 6px rgba(255, 255, 255, 0.4),
-    inset 0 -4px 10px rgba(124, 45, 18, 0.5);
+    0 0 18px rgba(14, 165, 233, 0.2),
+    inset 0 0 18px rgba(56, 189, 248, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
   color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
-  font-family: 'Shojumaru', cursive;
-  font-size: 15px;
-  letter-spacing: 1px;
-  position: relative;
-  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.como-jogar-btn::before {
+  inset: 5px;
+  border: 1px solid rgba(186, 230, 253, 0.13);
+  border-radius: inherit;
 }
 
 .como-jogar-btn:hover {
   transform: translateY(-2px);
-  filter: brightness(1.08);
+  border-color: #7dd3fc;
+  filter: brightness(1.12);
   box-shadow:
-    0 0 0 3px rgba(194, 65, 12, 0.55),
-    0 0 22px rgba(249, 115, 22, 0.65),
-    0 0 42px rgba(249, 115, 22, 0.3),
-    inset 0 2px 6px rgba(255, 255, 255, 0.48),
-    inset 0 -4px 10px rgba(124, 45, 18, 0.5);
+    0 0 26px rgba(14, 165, 233, 0.4),
+    inset 0 0 22px rgba(56, 189, 248, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.como-jogar-btn:focus-visible {
+  outline: 3px solid #7dd3fc;
+  outline-offset: 4px;
 }
 
 .como-jogar-btn:active {
-  transform: translateY(0) scale(0.97);
+  transform: translateY(0) scale(0.98);
 }
 
-/* Borda superior luminosa decorativa */
 .como-jogar-btn::after {
-  content: '';
+  content: "";
   position: absolute;
-  inset: 0;
-  border-radius: 2px;
-  background:
-    linear-gradient(90deg, transparent, rgba(255, 237, 213, 0.9), transparent) center 3px / 70% 2px no-repeat;
-  pointer-events: none;
-}
-
-/* =========================================================
-   NARUTO DUVIDA ATRÃS DO BOTÃƒO COMO JOGAR (.como-jogar-naruto)
-   =========================================================
-   Imagem naruto-duvida.webp posicionada atrÃ¡s do botÃ£o laranja
-   "Como Jogar", um pouco acima dele. pointer-events jÃ¡ Ã©
-   none (nÃ£o bloqueia o clique no botÃ£o).
-   Leve inclinaÃ§Ã£o (like os badges de XP) via @keyframes naruto-float.
-   ========================================================= */
-@keyframes naruto-float {
-  0%, 100% {
-    transform: rotate(-2deg);
-  }
-  50% {
-    transform: rotate(2deg);
-  }
-}
-
-.como-jogar-naruto {
-  position: absolute;
-  bottom: calc(100% - 12px);
-  left: 50%;
-  translate: -50% 0;
   z-index: -1;
-  width: 120px;
-  height: auto;
-  opacity: 0.95;
+  top: 0;
+  right: 0;
+  width: 42%;
+  height: 100%;
+  background: linear-gradient(110deg, transparent, rgba(125, 211, 252, 0.08));
   pointer-events: none;
-  animation: none;
-  scale: 1;
+}
+
+.como-jogar-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(125, 211, 252, 0.46);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(103, 232, 249, 0.3), rgba(14, 165, 233, 0.12) 72%);
+  color: #a5f3fc;
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.como-jogar-icon svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.8;
+}
+
+.como-jogar-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.como-jogar-kicker {
+  color: #7dd3fc;
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  line-height: 1;
+}
+
+.como-jogar-label {
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.como-jogar-arrow {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: rgba(125, 211, 252, 0.76);
+  transition: transform 180ms ease, color 180ms ease;
+}
+
+.como-jogar-btn:hover .como-jogar-arrow {
+  transform: translateX(3px);
+  color: #bae6fd;
 }
 
 /* =========================================================
@@ -10190,31 +10220,24 @@ e-squad-name {
   .arena-btn-wrap,
   .como-jogar-wrap {
     position: relative;
-    width: 100%;
+    width: fit-content;
+    justify-self: center;
   }
 
   .main-menu-arena-cta,
   .como-jogar-btn {
-    width: 100%;
-    min-width: 0;
-    min-height: 3.6rem;
+    width: 225px;
+    min-width: 225px;
+    min-height: 68px;
     border-radius: 999px;
   }
 
-  .como-jogar-naruto {
-    width: 5.5rem;
-    height: 4.5rem;
-    left: 1rem;
-    bottom: 2px;
-    translate: 0 0;
-    object-fit: contain;
-    opacity: 1;
-    z-index: 2;
-  }
-
   .main-menu-arena-cta {
-    min-height: 3.8rem;
-    font-size: 1.2rem;
+    width: fit-content;
+    min-width: 0;
+    min-height: 66px;
+    padding-right: 24px;
+    padding-left: 2px;
   }
 
   .portal-animation {

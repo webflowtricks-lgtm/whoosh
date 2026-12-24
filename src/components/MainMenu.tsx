@@ -4,7 +4,7 @@
  */
 
 import React, { Suspense, useEffect, useRef, useState } from 'react';
-import { Volume2, VolumeX, HelpCircle, Shield, Award, LogOut, Calendar, ShoppingBag, Sparkles, User, Images, Settings, X } from 'lucide-react';
+import { Volume2, VolumeX, ScrollText, ArrowRight, Shield, Award, LogOut, Calendar, ShoppingBag, Sparkles, User, Images, Settings, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { UserProfile } from '../types';
 import MangekyoLoader from './MangekyoLoader';
@@ -674,7 +674,7 @@ export default function MainMenu({ onStartGame, isMuted, onToggleMute, playClick
               <button
                 ref={arenaButtonRef}
                 onClick={handleStart}
-                className="main-menu-arena-cta relative flex items-center justify-center gap-3 cursor-pointer"
+                className="main-menu-arena-cta relative flex items-center justify-center cursor-pointer"
               >
                 <canvas
                   ref={rasenganCanvasRef}
@@ -704,7 +704,7 @@ export default function MainMenu({ onStartGame, isMuted, onToggleMute, playClick
                     />
                   ))}
                 </span>
-                <span className="entrar-na-arena-label relative flex items-center justify-center pointer-events-none">
+                <span className="entrar-na-arena-label pointer-events-none">
                   {t('ENTRAR NA ARENA', 'ENTER ARENA')}
                 </span>
               </button>
@@ -712,21 +712,22 @@ export default function MainMenu({ onStartGame, isMuted, onToggleMute, playClick
 
             {/* COMO JOGAR BUTTON */}
             <div className="como-jogar-wrap relative flex items-center justify-center">
-              <img
-                src="/static/img/ui/naruto-duvida.webp"
-                alt=""
-                className="como-jogar-naruto"
-                aria-hidden="true"
-              />
               <button
+                type="button"
                 onClick={() => {
                   playClickSound();
                   setShowRules(true);
                 }}
-                className="como-jogar-btn relative text-white flex items-center justify-center gap-2 active:scale-95 cursor-pointer uppercase tracking-wider"
+                className="como-jogar-btn relative text-white flex items-center gap-3 cursor-pointer"
               >
-                <HelpCircle className="w-4 h-4 drop-shadow" />
-                <span>{t('Como Jogar', 'How to Play')}</span>
+                <span className="como-jogar-icon" aria-hidden="true">
+                  <ScrollText />
+                </span>
+                <span className="como-jogar-copy">
+                  <span className="como-jogar-kicker">{t('GUIA DO JOGO', 'GAME GUIDE')}</span>
+                  <span className="como-jogar-label">{t('Como Jogar', 'How to Play')}</span>
+                </span>
+                <ArrowRight className="como-jogar-arrow" aria-hidden="true" />
               </button>
             </div>
           </div>
