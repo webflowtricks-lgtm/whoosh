@@ -33,6 +33,7 @@ import { getCurrentVillageId } from '../lib/villages';
 import { getRanks } from '../lib/rankStorage';
 import { getRankProgress } from '../lib/xpSystem';
 import { isCharacterUnlocked } from '../lib/characterUnlocks';
+import { findTitleItem, getTitleThemeClass } from '../lib/titleThemes';
 import {
   GLOBAL_REQUIRED_CHARACTER_SKINS,
   getSkinFragmentCount,
@@ -140,8 +141,15 @@ export default function LobbyScreen({
   const [rosterTag, setRosterTag] = useState('');
   const [detailsCharacter, setDetailsCharacter] = useState<Character | null>(null);
   const [showCharacterSkins, setShowCharacterSkins] = useState(false);
+  const [titleShopItems, setTitleShopItems] = useState<ShopItem[]>(() =>
+    getShopItems().filter(item => item.category === 'title')
+  );
   const [skillSkinItems, setSkillSkinItems] = useState<ShopItem[]>(() =>
     getShopItems().filter(item => item.category === 'skill_skin')
+  );
+  const profileTitleTheme = useMemo(
+    () => getTitleThemeClass(findTitleItem(titleShopItems, user?.title)?.titleTheme),
+    [titleShopItems, user?.title],
   );
   const [activeEventIndex, setActiveEventIndex] = useState(0);
   const [eventClock, setEventClock] = useState(() => Date.now());
@@ -225,7 +233,10 @@ export default function LobbyScreen({
   useEffect(() => {
     let active = true;
     fetchShopItemsFromServer().then(items => {
-      if (active) setSkillSkinItems(items.filter(item => item.category === 'skill_skin'));
+      if (active) {
+        setTitleShopItems(items.filter(item => item.category === 'title'));
+        setSkillSkinItems(items.filter(item => item.category === 'skill_skin'));
+      }
     });
     return () => { active = false; };
   }, []);
@@ -659,7 +670,9 @@ export default function LobbyScreen({
                 <span style={{ width: `${rankProgress.progressPercent}%` }} />
               </span>
             </span>
-            <small>{user?.title || t('Herói da Aliança', 'Alliance Hero')}</small>
+            <small className={`title-theme-preview ${profileTitleTheme}`}>
+              {user?.title || t('Herói da Aliança', 'Alliance Hero')}
+            </small>
           </span>
         </button>
       </section>

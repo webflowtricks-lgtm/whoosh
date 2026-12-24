@@ -4527,6 +4527,18 @@ body.processing-cursor * {
 }
 
 @media (min-width: 1024px) {
+  .reward-roulette-page {
+    background-image: url('/static/img/bg/roulette_bg.avif');
+  }
+
+  .reward-roulette-result-pity {
+    display: none;
+  }
+
+  .reward-roulette-continue::before {
+    display: none;
+  }
+
   .reward-roulette-grid .roulette-prize-rarity {
     display: none;
   }
@@ -4548,13 +4560,7 @@ body.processing-cursor * {
   }
 
   .reward-roulette-heading {
-    width: min(90vw, 600px);
-    transform: none;
-  }
-
-  .reward-roulette-heading h1 {
-    font-size: clamp(1.3rem, 3.8vh, 2.4rem);
-    line-height: 1;
+    display: none;
   }
 
   .reward-roulette-board {
@@ -11195,7 +11201,7 @@ e-squad-name {
   .lobby-bandana {
     position: absolute;
     top: 50%;
-    left: max(243px, calc(50% - 345px));
+    left: max(268px, calc(50% - 330px));
     width: 7.5rem;
     height: 3.8rem;
     transform: translateY(-50%);
@@ -11215,14 +11221,14 @@ e-squad-name {
     z-index: 3;
     top: .55rem;
     left: max(2rem, calc(50% - 580px));
-    width: 220px;
+    width: 240px;
     transform: none;
   }
 
   .lobby-profile-card {
-    min-height: 4rem;
-    gap: .55rem;
-    padding: .35rem .45rem;
+    min-height: 5.1rem;
+    gap: .7rem;
+    padding: .5rem .6rem;
     border: 1px solid rgba(213, 166, 94, .72);
     border-radius: .75rem;
     background: rgba(37, 25, 16, .86);
@@ -11230,7 +11236,19 @@ e-squad-name {
     backdrop-filter: blur(6px);
   }
 
+  .lobby-profile-avatar-wrap,
+  .lobby-profile-frame {
+    width: 3.3rem;
+    height: 3.3rem;
+  }
+
+  .lobby-profile-avatar-wrap {
+    flex-basis: 3.3rem;
+  }
+
   .lobby-profile-avatar {
+    width: 2.9rem;
+    height: 2.9rem;
     border-color: #e4b263;
   }
 
@@ -11280,7 +11298,14 @@ e-squad-name {
 
   .lobby-profile-copy-desktop > small {
     color: #e8c38c;
-    font-size: .55rem;
+    margin-top: .35rem;
+    padding: .05rem .25rem;
+    border-radius: .2rem;
+    font-family: var(--font-mono, monospace);
+    font-size: .5rem;
+    font-weight: 900;
+    letter-spacing: .02em;
+    text-transform: uppercase;
   }
 
   .lobby-quick-actions {
@@ -11329,6 +11354,13 @@ e-squad-name {
 
   .lobby-quick-actions > button.lobby-quick-actions-toggle {
     display: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  .lobby-bandana {
+    transform: translateY(calc(-50% + .5rem)) scale(1.6);
+    transform-origin: left center;
   }
 }
 

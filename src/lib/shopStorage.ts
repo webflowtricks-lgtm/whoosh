@@ -44,7 +44,7 @@ export const DEFAULT_SHOP_ITEMS: ShopItem[] = [
     currency: 'ryos',
     price: 142500,
     badge: 'TÍTULO',
-    titleTheme: 'gold-glow'
+    titleTheme: 'crimson-glow'
   },
   {
     id: 'title-akatsuki-renegado',
