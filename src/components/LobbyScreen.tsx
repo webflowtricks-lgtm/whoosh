@@ -52,7 +52,7 @@ import {
   isRecurringChestUnlocked,
 } from '../lib/recurringQuests';
 import { getEventTimeRemaining } from '../lib/uchihaEvent';
-import { getLanguage, localizeContentText, useLanguage } from '../lib/i18n';
+import { getLanguage, localizeContentText, translateGameText, useLanguage } from '../lib/i18n';
 import EventsModal from './EventsModal';
 import ShopModal from './ShopModal';
 import ProfileModal from './ProfileModal';
@@ -266,7 +266,8 @@ export default function LobbyScreen({
   }, [user?.username]);
 
   const ranks = getRanks();
-  const rank = getRankProgress(user?.xp || 0, ranks).currentRank;
+  const rankProgress = getRankProgress(user?.xp || 0, ranks);
+  const rank = rankProgress.currentRank;
   const carouselEvents = useMemo(
     () => [...events].sort((a, b) => Number(b.featured) - Number(a.featured)),
     [events],
@@ -584,7 +585,10 @@ export default function LobbyScreen({
 
   return (
     <main className="lobby-screen">
-      <img className="lobby-background" src="/static/img/ui/game-intro.webp" alt="" />
+      <picture className="lobby-background">
+        <source media="(min-width: 1024px)" srcSet="/static/img/bg/desktop-home.avif" />
+        <img src="/static/img/ui/game-intro.webp" alt="" />
+      </picture>
       <div className="lobby-shade" />
 
       <header className="lobby-topbar">
@@ -601,8 +605,16 @@ export default function LobbyScreen({
           )}
         </div>
         <div className="lobby-currencies" aria-label={t('Moedas', 'Currencies')}>
-          <span><img className="lobby-currency-icon" src="/static/img/icon/ryo.webp" alt="" />{(user?.gems ?? 120).toLocaleString()}</span>
-          <span><img className="lobby-currency-icon" src="/static/img/icon/gold.webp" alt="" />{(user?.ryos ?? 1500).toLocaleString()}</span>
+          <span>
+            <img className="lobby-currency-icon" src="/static/img/icon/ryo.webp" alt="" />
+            <b className="lobby-currency-value">{(user?.gems ?? 120).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}</b>
+            <button type="button" className="lobby-currency-add" onClick={() => openAuthenticated('shop')} aria-label={t('Abrir loja', 'Open shop')} title={t('Abrir loja', 'Open shop')}>+</button>
+          </span>
+          <span>
+            <img className="lobby-currency-icon" src="/static/img/icon/gold.webp" alt="" />
+            <b className="lobby-currency-value">{(user?.ryos ?? 1500).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}</b>
+            <button type="button" className="lobby-currency-add" onClick={() => openAuthenticated('shop')} aria-label={t('Abrir loja', 'Open shop')} title={t('Abrir loja', 'Open shop')}>+</button>
+          </span>
         </div>
       </header>
 
@@ -631,6 +643,23 @@ export default function LobbyScreen({
           <span className="lobby-profile-copy">
             <strong>{user?.name || t('Entre na Arena', 'Enter the Arena')}</strong>
             <small>{user?.title || rank.name}</small>
+          </span>
+          <span className="lobby-profile-copy lobby-profile-copy-desktop">
+            <strong>{translateGameText(rank.name, language)}</strong>
+            <span className="lobby-profile-xp-row">
+              <span>XP</span>
+              <span
+                className="lobby-profile-xp-track"
+                role="progressbar"
+                aria-label={t('Progresso de XP', 'XP progress')}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={rankProgress.progressPercent}
+              >
+                <span style={{ width: `${rankProgress.progressPercent}%` }} />
+              </span>
+            </span>
+            <small>{user?.title || t('Herói da Aliança', 'Alliance Hero')}</small>
           </span>
         </button>
       </section>
@@ -931,19 +960,20 @@ export default function LobbyScreen({
             />
           </button>
         )}
-        {quickActionsOpen && (
-          <div id="lobby-quick-actions-menu" className="lobby-quick-actions-menu">
-            {user?.username.trim().toLowerCase() === '2' && (
-              <button type="button" onClick={() => { setQuickActionsOpen(false); onOpenAdmin(); }} aria-label={t('Painel administrativo', 'Admin panel')}><Award /></button>
-            )}
-            <button type="button" onClick={() => { playClickSound(); setQuickActionsOpen(false); setModal('help'); }} aria-label={t('Como jogar', 'How to play')}><CircleHelp /></button>
-            <button type="button" onClick={() => { playClickSound(); onToggleMute(); }} aria-label={isMuted ? t('Ativar som', 'Unmute') : t('Silenciar', 'Mute')}>
-              {isMuted ? <VolumeX /> : <Volume2 />}
-            </button>
-            <button type="button" onClick={() => { playClickSound(); setQuickActionsOpen(false); setModal('audio'); }} aria-label={t('Configurações', 'Settings')}><Settings /></button>
-            {user && <button type="button" onClick={() => { setQuickActionsOpen(false); onLogout(); }} aria-label={t('Sair da conta', 'Log out')}><LogOut /></button>}
-          </div>
-        )}
+        <div
+          id="lobby-quick-actions-menu"
+          className={`lobby-quick-actions-menu${quickActionsOpen ? ' is-open' : ''}`}
+        >
+          {user?.username.trim().toLowerCase() === '2' && (
+            <button type="button" onClick={() => { setQuickActionsOpen(false); onOpenAdmin(); }} aria-label={t('Painel administrativo', 'Admin panel')}><Award /></button>
+          )}
+          <button type="button" onClick={() => { playClickSound(); setQuickActionsOpen(false); setModal('help'); }} aria-label={t('Como jogar', 'How to play')}><CircleHelp /></button>
+          <button type="button" onClick={() => { playClickSound(); onToggleMute(); }} aria-label={isMuted ? t('Ativar som', 'Unmute') : t('Silenciar', 'Mute')}>
+            {isMuted ? <VolumeX /> : <Volume2 />}
+          </button>
+          <button type="button" onClick={() => { playClickSound(); setQuickActionsOpen(false); setModal('audio'); }} aria-label={t('Configurações', 'Settings')}><Settings /></button>
+          {user && <button type="button" onClick={() => { setQuickActionsOpen(false); onLogout(); }} aria-label={t('Sair da conta', 'Log out')}><LogOut /></button>}
+        </div>
       </div>
 
       {modal === 'characters' && (
