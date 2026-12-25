@@ -845,7 +845,50 @@ body.processing-cursor * {
 
   .lobby-screen .lobby-profile-wrap {
     top: calc(max(.6rem, env(safe-area-inset-top)) + 5.25rem);
-    width: min(88%, 360px);
+    width: min(96%, 420px);
+  }
+
+  .lobby-screen .lobby-profile-card {
+    min-height: 5.6rem;
+    gap: .9rem;
+    padding: .55rem .75rem;
+    border-radius: .75rem;
+  }
+
+  .lobby-screen .lobby-profile-avatar-wrap {
+    width: 3.8rem;
+    height: 3.8rem;
+    flex-basis: 3.8rem;
+  }
+
+  .lobby-screen .lobby-profile-avatar {
+    width: 3.4rem;
+    height: 3.4rem;
+  }
+
+  .lobby-screen .lobby-profile-frame {
+    width: 4rem;
+    height: 4rem;
+  }
+
+  .lobby-screen .lobby-profile-copy strong {
+    font-size: 1.05rem;
+  }
+
+  .lobby-screen .lobby-profile-copy small {
+    padding: .1rem .35rem;
+    border-radius: .25rem;
+    font-family: var(--font-mono, monospace);
+    font-size: .8rem;
+    font-weight: 900;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+  }
+}
+
+@media (max-width: 520px) and (max-height: 760px) {
+  .lobby-screen .lobby-profile-wrap {
+    top: calc(max(.6rem, env(safe-area-inset-top)) + 3.5rem);
   }
 }
 
@@ -10153,7 +10196,7 @@ e-squad-name {
   mix-blend-mode: screen;
 }
 
-@media (orientation: portrait) and (max-width: 500px) {
+@media (orientation: portrait) and (max-width: 500px), (min-width: 1024px) {
   .main-menu-screen {
     width: 100%;
     position: fixed;
@@ -10165,10 +10208,6 @@ e-squad-name {
     justify-content: flex-start;
     gap: 0;
     padding: max(0.65rem, env(safe-area-inset-top)) 0.75rem max(0.65rem, env(safe-area-inset-bottom));
-    background-image: url('/static/img/ui/main-menu.webp');
-    background-position: center;
-    background-size: cover;
-    background-repeat: no-repeat;
   }
 
   html:has(.main-menu-screen),
@@ -10181,7 +10220,6 @@ e-squad-name {
     overscroll-behavior: none;
   }
 
-  .main-menu-screen > img:first-child,
   .main-menu-screen > div:nth-child(2),
   .main-menu-screen > div:nth-child(3),
   .main-menu-screen > div:nth-child(4) {
@@ -10225,7 +10263,8 @@ e-squad-name {
     will-change: transform;
   }
 
-  .main-menu-character-row img {
+  .main-menu-character-row img,
+  .main-menu-character-row .main-menu-character-sprite {
     flex: 0 0 auto;
     width: 34px;
     height: 43px;
@@ -10236,6 +10275,14 @@ e-squad-name {
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 2px rgba(255, 255, 255, 0.4);
     filter: blur(0.2px);
     opacity: 0.82;
+  }
+
+  .main-menu-character-row img {
+    object-fit: cover;
+  }
+
+  .main-menu-character-sprite {
+    background-repeat: no-repeat;
   }
 
   @keyframes main-menu-character-slide {
@@ -10365,6 +10412,16 @@ e-squad-name {
     justify-content: center;
     gap: 0.65rem;
     white-space: nowrap;
+  }
+}
+
+@media (min-width: 1024px) {
+  .main-menu-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    width: max-content;
+    max-width: 100%;
+    gap: 1rem;
   }
 }
 

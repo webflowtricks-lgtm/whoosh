@@ -11,6 +11,7 @@
     "load:online": "node scripts/load-online.mjs",
     "migrate:d1:preview": "node scripts/migrate-json-to-d1.mjs",
     "migrate:d1:local": "node scripts/migrate-json-to-d1.mjs --local --apply",
+    "generate:home-portrait-sprite": "node scripts/generate-home-portrait-sprite.mjs",
     "build:cf": "vite build --outDir dist/client",
     "android:sync": "npm run build:cf && cap sync android",
     "android:apk": "npm run android:sync && cd android && gradlew.bat assembleDebug",

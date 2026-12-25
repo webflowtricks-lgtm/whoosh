@@ -7,7 +7,6 @@ import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react
 import { GameScreen, Character, UserProfile, Quest } from './types';
 import { safeFetchJson } from './lib/api';
 import { matchFetch } from './lib/matchFetch';
-import { fetchCharactersFromServer, getCharacters } from './lib/characterStorage';
 import { autoEquipNewlyUnlockedCharacterSkins, GLOBAL_REQUIRED_CHARACTER_SKINS } from './lib/skinFragments';
 import { fetchRanksFromServer } from './lib/rankStorage';
 import { fetchShopItemsFromServer, getShopItems } from './lib/shopStorage';
@@ -121,6 +120,11 @@ const getInitialTutorialStep = (): number | null => {
   return null;
 };
 
+const loadCharacters = async () => {
+  const { getCharacters } = await import('./lib/characterStorage');
+  return getCharacters();
+};
+
 function AccountSessionPrompt({
   status,
   error,
@@ -216,13 +220,34 @@ function SessionTakeoverResult({ onDismiss }: { onDismiss: () => void }) {
 export default function App() {
   const { t } = useLanguage();
 
-  useEffect(() => {
-    void import('./components/MainMenu').catch((error: unknown) => {
-      console.error('Não foi possível carregar o menu principal em segundo plano:', error);
-    });
-  }, []);
-
-  const [screen, setScreen] = useState<GameScreen>('main-menu');
+  const [user, setUser] = useState<UserProfile | null>(() => {
+    const stored = localStorage.getItem('naruto_user_profile');
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored);
+        if (parsed) {
+          if (typeof parsed.username !== 'string' || parsed.username.trim().toLowerCase() === 'convidado') {
+            localStorage.removeItem('naruto_user_profile');
+            localStorage.removeItem('active_match_save');
+            localStorage.removeItem('naruto_account_session_token');
+            return null;
+          }
+          if (!localStorage.getItem('naruto_account_session_token')) return null;
+          if (typeof parsed.xp === 'number' && parsed.xp < 0) {
+            parsed.xp = 0;
+            try {
+              localStorage.setItem('naruto_user_profile', JSON.stringify(parsed));
+            } catch {}
+          }
+          return parsed;
+        }
+      } catch (e) {
+        return null;
+      }
+    }
+    return null;
+  });
+  const [screen, setScreen] = useState<GameScreen>(() => user ? 'lobby' : 'main-menu');
   const screenRef = useRef(screen);
   screenRef.current = screen;
   const equippedSkinSaveQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -299,39 +324,47 @@ export default function App() {
   const [sessionTakeoverResult, setSessionTakeoverResult] = useState(false);
   const sessionRevocationHandledRef = useRef(false);
   
-  // User Profile state
-  const [user, setUser] = useState<UserProfile | null>(() => {
-    const stored = localStorage.getItem('naruto_user_profile');
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        if (parsed) {
-          if (typeof parsed.username !== 'string' || parsed.username.trim().toLowerCase() === 'convidado') {
-            localStorage.removeItem('naruto_user_profile');
-            localStorage.removeItem('active_match_save');
-            localStorage.removeItem('naruto_account_session_token');
-            return null;
-          }
-          if (!localStorage.getItem('naruto_account_session_token')) return null;
-          if (typeof parsed.xp === 'number' && parsed.xp < 0) {
-            parsed.xp = 0;
-            try {
-              localStorage.setItem('naruto_user_profile', JSON.stringify(parsed));
-            } catch {}
-          }
-          return parsed;
-        }
-      } catch (e) {
-        return null;
-      }
-    }
-    return null;
-  });
+  useEffect(() => {
+    if (user) return;
+    void import('./components/MainMenu').catch((error: unknown) => {
+      console.error('Não foi possível carregar o menu principal em segundo plano:', error);
+    });
+  }, [user]);
+
   const [tutorialStep, setTutorialStep] = useState<number | null>(getInitialTutorialStep);
   const [tutorialCompletionStage, setTutorialCompletionStage] = useState<'congrats' | 'claim' | 'reward' | null>(null);
   const [isClaimingTutorialReward, setIsClaimingTutorialReward] = useState(false);
   const [tutorialRewardError, setTutorialRewardError] = useState<string | null>(null);
+  const [tutorialRewardSkins, setTutorialRewardSkins] = useState<Array<{
+    id: string;
+    image: string;
+    characterName: string;
+  }>>([]);
   const tutorialActive = tutorialStep !== null;
+
+  useEffect(() => {
+    if (tutorialCompletionStage !== 'reward') {
+      setTutorialRewardSkins([]);
+      return;
+    }
+
+    let cancelled = false;
+    void import('./lib/characterStorage').then(({ getCharacters }) => {
+      const skins = (['naruto', 'sasuke', 'sakura'] as const).map(characterId => {
+        const skinId = GLOBAL_REQUIRED_CHARACTER_SKINS[characterId];
+        const character = getCharacters().find(candidate => candidate.id === characterId);
+        const skin = character?.skins?.find(candidate => candidate.id === skinId);
+        return skin ? { characterName: character.name, ...skin } : null;
+      }).filter((skin): skin is NonNullable<typeof skin> => skin !== null);
+      if (!cancelled) setTutorialRewardSkins(skins);
+    }).catch(error => {
+      console.error('Failed to load tutorial reward skins:', error);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tutorialCompletionStage]);
 
   useEffect(() => {
     if (tutorialCompletionStage !== 'congrats') return;
@@ -369,7 +402,9 @@ export default function App() {
   useEffect(() => {
     preloadCommonUI();
     preloadGlobalSounds(['Scroll']);
-    fetchCharactersFromServer().catch(() => {});
+    void import('./lib/characterStorage')
+      .then(({ fetchCharactersFromServer }) => fetchCharactersFromServer())
+      .catch(error => console.error('Failed to load character configuration:', error));
     fetchRanksFromServer().catch(() => {});
     fetchShopItemsFromServer().catch(() => {});
     fetchEventsFromServer().catch(() => {});
@@ -1139,13 +1174,6 @@ export default function App() {
     }
   };
 
-  const tutorialRewardSkins = (['naruto', 'sasuke', 'sakura'] as const).map(characterId => {
-    const skinId = GLOBAL_REQUIRED_CHARACTER_SKINS[characterId];
-    const character = getCharacters().find(candidate => candidate.id === characterId);
-    const skin = character?.skins?.find(candidate => candidate.id === skinId);
-    return skin ? { characterName: character.name, ...skin } : null;
-  }).filter((skin): skin is NonNullable<typeof skin> => skin !== null);
-
   const handleLogout = () => {
     if (tutorialActive) return;
     playClickSound();
@@ -1409,6 +1437,16 @@ export default function App() {
 
   return (
     <div className={`relative z-10 min-h-screen text-slate-100 flex flex-col justify-between selection:bg-orange-600 selection:text-white ${screen === 'battle' ? '' : 'bg-slate-950'}`}>
+      {screen === 'lobby' && (
+        <link
+          rel="preload"
+          as="image"
+          href="/static/img/bg/desktop-home.avif"
+          type="image/avif"
+          media="(min-width: 1024px)"
+          fetchPriority="high"
+        />
+      )}
       {/* <RotateOverlay /> DESABILITADO temporariamente — reativar quando necessário */}
       {isProcessing && screen !== 'character-select' && (
         <div
@@ -1592,11 +1630,12 @@ export default function App() {
             onLogout={handleLogout}
             audioSettings={audioSettings}
             onUpdateAudioSetting={updateAudioSetting}
-            onUpdateUser={(updated) => {
+            onUpdateUser={async updated => {
+              const characters = await loadCharacters();
               const safe = autoEquipNewlyUnlockedCharacterSkins(
                 user,
                 { ...updated, xp: Math.max(0, updated.xp ?? 0) },
-                getCharacters(),
+                characters,
                 getShopItems(),
               );
               setUser(safe);
@@ -1633,11 +1672,12 @@ export default function App() {
             audioSettings={audioSettings}
             onUpdateAudioSetting={updateAudioSetting}
             onReplayTutorial={replayTutorial}
-            onUpdateUser={(updated) => {
+            onUpdateUser={async updated => {
+              const characters = await loadCharacters();
               const safe = autoEquipNewlyUnlockedCharacterSkins(
                 user,
                 { ...updated, xp: Math.max(0, updated.xp ?? 0) },
-                getCharacters(),
+                characters,
                 getShopItems(),
               );
               setUser(safe);
@@ -1649,11 +1689,12 @@ export default function App() {
         {screen === 'quests' && user && (
           <QuestBoard
             user={user}
-            onUpdateUser={(updated) => {
+            onUpdateUser={async updated => {
+              const characters = await loadCharacters();
               const safe = autoEquipNewlyUnlockedCharacterSkins(
                 user,
                 { ...updated, xp: Math.max(0, updated.xp ?? 0) },
-                getCharacters(),
+                characters,
                 getShopItems(),
               );
               setUser(safe);

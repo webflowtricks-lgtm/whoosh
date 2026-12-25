@@ -7,6 +7,9 @@ import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX, ScrollText, ArrowRight, Shield, Award, LogOut, Calendar, ShoppingBag, Sparkles, User, Images, Settings, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { UserProfile } from '../types';
+import {
+  HOME_PORTRAIT_SPRITES,
+} from '../generated/homePortraitSprites';
 import MangekyoLoader from './MangekyoLoader';
 import LanguageSelector from './LanguageSelector';
 import { getRanks } from '../lib/rankStorage';
@@ -40,6 +43,22 @@ const SPIRAL_PATH_POINTS = (() => {
 
 declare const __WHOOSH_BUILD_VERSION__: string;
 
+const getPortraitLayout = () => {
+  const isDesktop = window.matchMedia('(min-width: 1024px)').matches;
+  const isPortraitMobile = window.matchMedia('(orientation: portrait) and (max-width: 500px)').matches;
+  const rotatedScreenWidth = window.innerWidth + window.innerHeight * Math.sin(16 * Math.PI / 180);
+  return {
+    isDesktop,
+    isPortraitMobile,
+    charactersPerRow: Math.min(50, Math.ceil(rotatedScreenWidth / 36) + 1),
+  };
+};
+
+const getMenuPortraitSprite = (character: { id: string; portrait: string }) => {
+  const sprite = HOME_PORTRAIT_SPRITES[character.id];
+  return sprite?.source === character.portrait ? sprite : undefined;
+};
+
 interface MainMenuProps {
   onStartGame: () => void;
   isMuted: boolean;
@@ -66,13 +85,59 @@ export default function MainMenu({ onStartGame, isMuted, onToggleMute, playClick
   const [showGalleryModal, setShowGalleryModal] = useState(false);
   const [showAudioSettings, setShowAudioSettings] = useState(false);
   const [menuCharacters, setMenuCharacters] = useState(() => getCharacters().slice(0, 200));
+  const [portraitLayout, setPortraitLayout] = useState(getPortraitLayout);
   const [newCardIds, setNewCardIds] = useState<string[]>(() => user ? getNewCardIds(user.username) : []);
   const arenaButtonRef = useRef<HTMLButtonElement>(null);
   const rasenganCanvasRef = useRef<HTMLCanvasElement>(null);
+  const portraitCarouselRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setNewCardIds(user ? getNewCardIds(user.username) : []);
   }, [user?.username]);
+
+  useEffect(() => {
+    const updatePortraitLayout = () => {
+      const next = getPortraitLayout();
+      setPortraitLayout(current =>
+        current.isDesktop === next.isDesktop &&
+        current.isPortraitMobile === next.isPortraitMobile &&
+        current.charactersPerRow === next.charactersPerRow
+          ? current
+          : next,
+      );
+    };
+    window.addEventListener('resize', updatePortraitLayout);
+    return () => window.removeEventListener('resize', updatePortraitLayout);
+  }, []);
+
+  useEffect(() => {
+    const images = portraitCarouselRef.current?.querySelectorAll<HTMLImageElement>('img[data-src]');
+    if (!images?.length) return;
+
+    if (!('IntersectionObserver' in window)) {
+      images.forEach(image => {
+        const source = image.dataset.src;
+        if (source) image.src = source;
+        image.removeAttribute('data-src');
+      });
+      return;
+    }
+
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const image = entry.target as HTMLImageElement;
+        const source = image.dataset.src;
+        if (!source) return;
+        image.src = source;
+        image.removeAttribute('data-src');
+        observer.unobserve(image);
+      });
+    }, { rootMargin: portraitLayout.isDesktop ? '200px' : '100px' });
+
+    images.forEach(image => observer.observe(image));
+    return () => observer.disconnect();
+  }, [menuCharacters, portraitLayout.isDesktop, portraitLayout.charactersPerRow]);
 
   useEffect(() => {
     let isMounted = true;
@@ -238,20 +303,39 @@ export default function MainMenu({ onStartGame, isMuted, onToggleMute, playClick
 
   return (
     <div className="main-menu-screen min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between p-6 relative overflow-hidden font-sans selection:bg-orange-600 selection:text-white">
-      {/* Background Image */}
-      <img
-        src="/static/img/bg/background-screen.webp"
-        alt=""
-        className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
-      />
+      <picture className="main-menu-background absolute inset-0 z-0 pointer-events-none select-none">
+        <source
+          media="(orientation: portrait) and (max-width: 500px)"
+          type="image/avif"
+          srcSet="/static/img/ui/main-menu.avif"
+        />
+        <source
+          media="(orientation: portrait) and (max-width: 500px)"
+          type="image/webp"
+          srcSet="/static/img/ui/main-menu.webp"
+        />
+        <source
+          media="(min-width: 1024px)"
+          type="image/avif"
+          srcSet="/static/img/bg/home-desktop.avif"
+        />
+        <img
+          src="/static/img/bg/background-screen.webp"
+          alt=""
+          className="h-full w-full object-cover"
+          fetchPriority="high"
+          decoding="async"
+        />
+      </picture>
       <div className="absolute inset-0 bg-slate-950/40 pointer-events-none" />
       {/* Decorative Background effects */}
       <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] rounded-full bg-orange-600/10 blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[60%] rounded-full bg-blue-600/10 blur-[120px] pointer-events-none" />
 
-      <div className="main-menu-character-portraits" aria-hidden="true">
+      <div ref={portraitCarouselRef} className="main-menu-character-portraits" aria-hidden="true">
         {Array.from({ length: 4 }, (_, rowIndex) => {
-          const rowCharacters = menuCharacters.slice(rowIndex * 50, rowIndex * 50 + 50);
+          const rowStart = rowIndex * portraitLayout.charactersPerRow;
+          const rowCharacters = menuCharacters.slice(rowStart, rowStart + portraitLayout.charactersPerRow);
           return (
             <div
               className="main-menu-character-row"
@@ -264,33 +348,50 @@ export default function MainMenu({ onStartGame, isMuted, onToggleMute, playClick
               >
                 {Array.from({ length: 2 }, (_, copyIndex) => (
                   <div className="main-menu-character-set" key={copyIndex}>
-                    {rowCharacters.map(character => (
-                      <img
-                        key={character.id}
-                        src={character.portrait}
-                        alt=""
-                        loading="eager"
-                        decoding="async"
-                        onError={event => {
-                          const image = event.currentTarget;
-                          const fallbacks = [
-                            `/static/img/ninja/${character.folder}/icon.jpg`,
-                            `/static/img/ninja/${character.folder}/portrait.webp`,
-                            `/static/img/ninja/${character.folder}/portrait.png`,
-                            `/static/img/ninja/${character.folder}/icon.png`,
-                            `/static/img/ninja/${character.folder}/icon.webp`,
-                          ];
-                          const fallbackIndex = Number(image.dataset.fallbackIndex || 0);
-                          const fallback = fallbacks[fallbackIndex];
-                          if (fallback) {
-                            image.dataset.fallbackIndex = String(fallbackIndex + 1);
-                            image.src = fallback;
-                          } else {
-                            image.style.visibility = 'hidden';
-                          }
-                        }}
-                      />
-                    ))}
+                    {rowCharacters.map(character => {
+                      const portraitSprite = getMenuPortraitSprite(character);
+                      if (portraitSprite) {
+                        return (
+                          <div
+                            key={character.id}
+                            className="main-menu-character-sprite"
+                            style={{
+                              backgroundImage: "url('/static/img/ui/home-character-portraits.webp')",
+                              backgroundPosition: `${-portraitSprite.x}px ${-portraitSprite.y}px`,
+                              backgroundSize: '544px 559px',
+                            }}
+                          />
+                        );
+                      }
+
+                      return (
+                        <img
+                          key={character.id}
+                          data-src={character.portrait}
+                          alt=""
+                          decoding="async"
+                          fetchPriority="low"
+                          onError={event => {
+                            const image = event.currentTarget;
+                            const fallbacks = [
+                              `/static/img/ninja/${character.folder}/icon.jpg`,
+                              `/static/img/ninja/${character.folder}/portrait.webp`,
+                              `/static/img/ninja/${character.folder}/portrait.png`,
+                              `/static/img/ninja/${character.folder}/icon.png`,
+                              `/static/img/ninja/${character.folder}/icon.webp`,
+                            ];
+                            const fallbackIndex = Number(image.dataset.fallbackIndex || 0);
+                            const fallback = fallbacks[fallbackIndex];
+                            if (fallback) {
+                              image.dataset.fallbackIndex = String(fallbackIndex + 1);
+                              image.src = fallback;
+                            } else {
+                              image.style.visibility = 'hidden';
+                            }
+                          }}
+                        />
+                      );
+                    })}
                   </div>
                 ))}
               </div>
@@ -640,11 +741,13 @@ export default function MainMenu({ onStartGame, isMuted, onToggleMute, playClick
         >
         
 
-          <img
-            src="/static/img/logo.webp"
-            alt="NARUTO ARENA"
-            className="menu-logo-central w-auto mx-auto"
-          />
+          {!portraitLayout.isDesktop && !portraitLayout.isPortraitMobile && (
+            <img
+              src="/static/img/logo.webp"
+              alt="NARUTO ARENA"
+              className="menu-logo-central w-auto mx-auto"
+            />
+          )}
 
           <p className="text-escolha-seu-time text-slate-400 text-base md:text-lg max-w-2xl mx-auto font-light leading-relaxed">
             {t(

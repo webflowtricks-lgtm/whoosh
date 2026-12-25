@@ -54,18 +54,19 @@ import {
 } from '../lib/recurringQuests';
 import { getEventTimeRemaining } from '../lib/uchihaEvent';
 import { getLanguage, localizeContentText, translateGameText, useLanguage } from '../lib/i18n';
-import EventsModal from './EventsModal';
-import ShopModal from './ShopModal';
-import ProfileModal from './ProfileModal';
-import ProfileCardModal from './ProfileCardModal';
-import CardGalleryModal from './CardGalleryModal';
-import GameManualModal from './GameManualModal';
-import CardPackRouletteModal from './CardPackRouletteModal';
-import RecurringQuestsModal from './RecurringQuestsModal';
-import SkinBagModal from './SkinBagModal';
 import SkinMedia from './SkinMedia';
-import RewardRoulettePage from './RewardRoulettePage';
 import LanguageSelector from './LanguageSelector';
+
+const EventsModal = React.lazy(() => import('./EventsModal'));
+const ShopModal = React.lazy(() => import('./ShopModal'));
+const ProfileModal = React.lazy(() => import('./ProfileModal'));
+const ProfileCardModal = React.lazy(() => import('./ProfileCardModal'));
+const CardGalleryModal = React.lazy(() => import('./CardGalleryModal'));
+const GameManualModal = React.lazy(() => import('./GameManualModal'));
+const CardPackRouletteModal = React.lazy(() => import('./CardPackRouletteModal'));
+const RecurringQuestsModal = React.lazy(() => import('./RecurringQuestsModal'));
+const SkinBagModal = React.lazy(() => import('./SkinBagModal'));
+const RewardRoulettePage = React.lazy(() => import('./RewardRoulettePage'));
 
 interface LobbyScreenProps {
   onStartGame: () => void;
@@ -597,8 +598,9 @@ export default function LobbyScreen({
   return (
     <main className="lobby-screen">
       <picture className="lobby-background">
-        <source media="(min-width: 1024px)" srcSet="/static/img/bg/desktop-home.avif" />
-        <img src="/static/img/ui/game-intro.webp" alt="" />
+        <source media="(min-width: 1024px)" type="image/avif" srcSet="/static/img/bg/desktop-home.avif" />
+        <source media="(max-width: 1023px)" type="image/avif" srcSet="/static/img/ui/game-intro.avif" />
+        <img src="/static/img/ui/game-intro.webp" alt="" fetchPriority="high" decoding="async" />
       </picture>
       <div className="lobby-shade" />
 
@@ -653,7 +655,9 @@ export default function LobbyScreen({
           </span>
           <span className="lobby-profile-copy">
             <strong>{user?.name || t('Entre na Arena', 'Enter the Arena')}</strong>
-            <small>{user?.title || rank.name}</small>
+            <small className={`title-theme-preview ${profileTitleTheme}`}>
+              {user?.title || rank.name}
+            </small>
           </span>
           <span className="lobby-profile-copy lobby-profile-copy-desktop">
             <strong>{translateGameText(rank.name, language)}</strong>
@@ -1438,12 +1442,25 @@ export default function LobbyScreen({
         </div>
       )}
 
-      <GameManualModal
-        isOpen={modal === 'help'}
-        onClose={() => setModal(null)}
-        playClickSound={playClickSound}
-        onReplayTutorial={onReplayTutorial}
-      />
+      <React.Suspense
+        fallback={
+          <div
+            className="fixed inset-0 z-[1000001] grid place-items-center bg-slate-950/75 text-sm font-bold text-white"
+            role="status"
+            aria-live="polite"
+          >
+            {t('Carregando janela...', 'Loading window...')}
+          </div>
+        }
+      >
+        {modal === 'help' && (
+          <GameManualModal
+            isOpen
+            onClose={() => setModal(null)}
+            playClickSound={playClickSound}
+            onReplayTutorial={onReplayTutorial}
+          />
+        )}
       {user && modal === 'skin-bag' && (
         <SkinBagModal
           user={user}
@@ -1570,6 +1587,7 @@ export default function LobbyScreen({
           playWinSound={playWinSound}
         />
       )}
+      </React.Suspense>
     </main>
   );
 }
