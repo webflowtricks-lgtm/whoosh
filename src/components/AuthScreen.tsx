@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { User, Lock, Sparkles, UserPlus, LogIn, Cloud, Leaf, ScrollText, Check, ArrowRight } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { User, Lock, Sparkles, UserPlus, LogIn, Leaf, ScrollText, Check, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { UserProfile } from '../types';
 import { useLanguage } from '../lib/i18n';
@@ -41,275 +41,29 @@ export default function AuthScreen({ onLoginSuccess, playClickSound, playScrollS
   const [showPassword, setShowPassword] = useState(false);
   const [sharinganSpinKey, setSharinganSpinKey] = useState(0);
   const [sharinganSpinDirection, setSharinganSpinDirection] = useState<'forward' | 'reverse' | null>(null);
-  const authChidoriButtonRef = useRef<HTMLButtonElement>(null);
-  const authChidoriIconCanvasRef = useRef<HTMLCanvasElement>(null);
-  const authChidoriBorderCanvasRef = useRef<HTMLCanvasElement>(null);
+  const [authLogoFontsReady, setAuthLogoFontsReady] = useState(false);
   const accentText = isAkatsuki ? 'text-red-500' : 'text-cyan-600';
   const inputFocus = isAkatsuki
     ? 'focus:border-red-400 focus:bg-white focus:shadow-[0_0_15px_rgba(229,9,20,0.2)]'
     : 'focus:border-cyan-400 focus:bg-white focus:shadow-[0_0_15px_rgba(0,210,255,0.25)]';
 
   useEffect(() => {
-    if (activeTab !== 'login' || onboardingStep !== 'auth') return;
+    let active = true;
 
-    let setupFrameId = 0;
-    let animationFrameId = 0;
-    let stopped = false;
-    let cleanupAnimation: (() => void) | undefined;
-
-    const startAnimation = () => {
-      if (stopped) return;
-
-      const button = authChidoriButtonRef.current;
-      const iconCanvas = authChidoriIconCanvasRef.current;
-      const borderCanvas = authChidoriBorderCanvasRef.current;
-      if (!button || !iconCanvas || !borderCanvas) {
-        setupFrameId = requestAnimationFrame(startAnimation);
-        return;
-      }
-
-      const iconContext = iconCanvas.getContext('2d');
-      const borderContext = borderCanvas.getContext('2d');
-      if (!iconContext || !borderContext) return;
-
-    const centerX = iconCanvas.width / 2;
-    const centerY = iconCanvas.height / 2;
-    let hovered = false;
-
-    const sparks = Array.from({ length: 35 }, () => {
-      const spark = {
-        x: centerX,
-        y: centerY,
-        vx: 0,
-        vy: 0,
-        size: 0,
-        life: 1,
-        decay: 0,
-        color: '#fff',
-        reset() {
-          this.x = centerX;
-          this.y = centerY;
-          const angle = Math.random() * Math.PI * 2;
-          const speed = Math.random() * (hovered ? 6 : 3) + 1;
-          this.vx = Math.cos(angle) * speed;
-          this.vy = Math.sin(angle) * speed;
-          this.size = Math.random() * 2.5 + 0.8;
-          this.life = 1;
-          this.decay = Math.random() * 0.05 + 0.02;
-          this.color = Math.random() > 0.3 ? '#ffffff' : Math.random() > 0.5 ? '#00f3ff' : '#0088ff';
-        },
-        update() {
-          this.x += this.vx;
-          this.y += this.vy;
-          this.vy += 0.05;
-          this.life -= this.decay;
-          if (this.life <= 0) this.reset();
-        },
-        draw() {
-          iconContext.save();
-          iconContext.globalAlpha = this.life;
-          iconContext.fillStyle = this.color;
-          iconContext.shadowColor = '#00f3ff';
-          iconContext.shadowBlur = 10;
-          iconContext.beginPath();
-          iconContext.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-          iconContext.fill();
-          iconContext.restore();
-        },
-      };
-      spark.reset();
-      return spark;
+    void Promise.all([
+      document.fonts.load('400 48px "Shojumaru"'),
+      document.fonts.load('800 10px "Cinzel"'),
+    ]).then(() => {
+      if (active) setAuthLogoFontsReady(true);
+    }).catch(error => {
+      console.error('Failed to load the login logo fonts:', error);
+      if (active) setAuthLogoFontsReady(true);
     });
 
-    const drawLightningBranch = (
-      context: CanvasRenderingContext2D,
-      x1: number,
-      y1: number,
-      x2: number,
-      y2: number,
-      displacement: number,
-      depth: number,
-      mainColor: string,
-      glowColor: string
-    ) => {
-      if (depth === 0) {
-        context.save();
-        context.strokeStyle = mainColor;
-        context.lineWidth = Math.random() * 2 + 2;
-        context.shadowColor = glowColor;
-        context.shadowBlur = 16;
-        context.beginPath();
-        context.moveTo(x1, y1);
-        context.lineTo(x2, y2);
-        context.stroke();
-        context.restore();
-        return;
-      }
-
-      const midX = (x1 + x2) / 2 + (Math.random() - 0.5) * displacement;
-      const midY = (y1 + y2) / 2 + (Math.random() - 0.5) * displacement;
-      drawLightningBranch(context, x1, y1, midX, midY, displacement / 2, depth - 1, mainColor, glowColor);
-      drawLightningBranch(context, midX, midY, x2, y2, displacement / 2, depth - 1, mainColor, glowColor);
-
-      if (Math.random() < 0.35) {
-        const branchAngle = Math.atan2(y2 - y1, x2 - x1) + (Math.random() - 0.5) * 1.2;
-        const branchLength = Math.hypot(x2 - x1, y2 - y1) * 0.4;
-        drawLightningBranch(
-          context,
-          midX,
-          midY,
-          midX + Math.cos(branchAngle) * branchLength,
-          midY + Math.sin(branchAngle) * branchLength,
-          displacement / 2,
-          depth - 1,
-          mainColor,
-          glowColor
-        );
-      }
-    };
-
-    const resizeBorderCanvas = () => {
-      const bounds = button.getBoundingClientRect();
-      borderCanvas.width = Math.ceil(bounds.width + 40);
-      borderCanvas.height = Math.ceil(bounds.height + 40);
-      borderCanvas.style.width = `${bounds.width + 40}px`;
-      borderCanvas.style.height = `${bounds.height + 40}px`;
-    };
-    resizeBorderCanvas();
-    const resizeObserver = new ResizeObserver(resizeBorderCanvas);
-    resizeObserver.observe(button);
-
-    const onMouseEnter = () => { hovered = true; };
-    const onMouseLeave = () => { hovered = false; };
-    button.addEventListener('mouseenter', onMouseEnter);
-    button.addEventListener('mouseleave', onMouseLeave);
-
-    const animate = () => {
-      iconContext.clearRect(0, 0, iconCanvas.width, iconCanvas.height);
-
-      sparks.forEach(spark => {
-        spark.update();
-        spark.draw();
-      });
-
-      iconContext.save();
-      const coreRadius = (hovered ? 22 : 17) + Math.random() * 4 - 2;
-      const outerGlow = iconContext.createRadialGradient(centerX, centerY, coreRadius * 0.12, centerX, centerY, coreRadius * 2.5);
-      outerGlow.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
-      outerGlow.addColorStop(0.18, 'rgba(125, 211, 252, 0.95)');
-      outerGlow.addColorStop(0.42, 'rgba(14, 165, 233, 0.82)');
-      outerGlow.addColorStop(0.72, 'rgba(37, 99, 235, 0.48)');
-      outerGlow.addColorStop(1, 'transparent');
-      iconContext.fillStyle = outerGlow;
-      iconContext.shadowColor = '#168bff';
-      iconContext.shadowBlur = hovered ? 32 : 20;
-      iconContext.beginPath();
-      iconContext.arc(centerX, centerY, coreRadius * 2.5, 0, Math.PI * 2);
-      iconContext.fill();
-
-      const plasmaCore = iconContext.createRadialGradient(
-        centerX - coreRadius * 0.18,
-        centerY - coreRadius * 0.2,
-        0,
-        centerX,
-        centerY,
-        coreRadius
-      );
-      plasmaCore.addColorStop(0, '#ffffff');
-      plasmaCore.addColorStop(0.3, '#e0f7ff');
-      plasmaCore.addColorStop(0.62, '#38bdf8');
-      plasmaCore.addColorStop(1, 'rgba(0, 102, 255, 0)');
-      iconContext.fillStyle = plasmaCore;
-      iconContext.shadowColor = '#38bdf8';
-      iconContext.shadowBlur = hovered ? 24 : 15;
-      iconContext.beginPath();
-      iconContext.arc(centerX, centerY, coreRadius, 0, Math.PI * 2);
-      iconContext.fill();
-
-      iconContext.fillStyle = '#fff';
-      iconContext.shadowColor = '#fff';
-      iconContext.shadowBlur = 12;
-      iconContext.beginPath();
-      iconContext.arc(centerX, centerY, coreRadius * 0.28, 0, Math.PI * 2);
-      iconContext.fill();
-      iconContext.restore();
-
-      const boltCount = hovered ? 12 : 6;
-      for (let i = 0; i < boltCount; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const distance = Math.random() * (hovered ? 65 : 45) + 15;
-        drawLightningBranch(
-          iconContext,
-          centerX,
-          centerY,
-          centerX + Math.cos(angle) * distance,
-          centerY + Math.sin(angle) * distance,
-          15,
-          3,
-          Math.random() > 0.72 ? '#7dd3fc' : '#ffffff',
-          Math.random() > 0.45 ? '#168bff' : '#00d9ff'
-        );
-      }
-
-      borderContext.clearRect(0, 0, borderCanvas.width, borderCanvas.height);
-      if (hovered || Math.random() < 0.35) {
-        const width = borderCanvas.width - 40;
-        const height = borderCanvas.height - 40;
-        const borderArcsCount = hovered ? Math.floor(Math.random() * 3) + 2 : 1;
-
-        for (let i = 0; i < borderArcsCount; i++) {
-          const side = Math.floor(Math.random() * 4);
-          let startX: number;
-          let startY: number;
-          let endX: number;
-          let endY: number;
-
-          if (side === 0) {
-            startX = 20 + Math.random() * width;
-            startY = 20;
-            endX = startX + (Math.random() - 0.5) * 80;
-            endY = 20 + (Math.random() - 0.5) * 15;
-          } else if (side === 1) {
-            startX = 20 + width;
-            startY = 20 + Math.random() * height;
-            endX = startX + (Math.random() - 0.5) * 15;
-            endY = startY + (Math.random() - 0.5) * 80;
-          } else if (side === 2) {
-            startX = 20 + Math.random() * width;
-            startY = 20 + height;
-            endX = startX + (Math.random() - 0.5) * 80;
-            endY = startY + (Math.random() - 0.5) * 15;
-          } else {
-            startX = 20;
-            startY = 20 + Math.random() * height;
-            endX = 20 + (Math.random() - 0.5) * 15;
-            endY = startY + (Math.random() - 0.5) * 80;
-          }
-          drawLightningBranch(borderContext, startX, startY, endX, endY, 12, 3, '#fff', '#00f3ff');
-        }
-      }
-
-        animationFrameId = requestAnimationFrame(animate);
-      };
-      animationFrameId = requestAnimationFrame(animate);
-
-      cleanupAnimation = () => {
-        resizeObserver.disconnect();
-        button.removeEventListener('mouseenter', onMouseEnter);
-        button.removeEventListener('mouseleave', onMouseLeave);
-        iconContext.clearRect(0, 0, iconCanvas.width, iconCanvas.height);
-        borderContext.clearRect(0, 0, borderCanvas.width, borderCanvas.height);
-      };
-    };
-    setupFrameId = requestAnimationFrame(startAnimation);
-
     return () => {
-      stopped = true;
-      cancelAnimationFrame(setupFrameId);
-      cancelAnimationFrame(animationFrameId);
-      cleanupAnimation?.();
+      active = false;
     };
-  }, [activeTab, onboardingStep]);
+  }, []);
 
   const togglePasswordVisibility = () => {
     playClickSound();
@@ -645,30 +399,12 @@ export default function AuthScreen({ onLoginSuccess, playClickSound, playScrollS
         ? 'bg-[radial-gradient(circle_at_top,#fff1f2_0%,#f4f6fb_65%,#edf0f7_100%)]'
         : 'bg-[radial-gradient(circle_at_top,#f8fdff_0%,#f4f6fb_65%,#edf0f7_100%)]'
     }`}>
-      <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-60">
-        <div className={`absolute -left-24 top-1/4 h-72 w-72 rounded-full blur-3xl ${isAkatsuki ? 'bg-red-300/25' : 'bg-cyan-300/25'}`} />
-        <div className={`absolute -right-24 bottom-1/4 h-72 w-72 rounded-full blur-3xl ${isAkatsuki ? 'bg-rose-300/20' : 'bg-blue-300/20'}`} />
-        <div className="absolute inset-0 flex items-center justify-center opacity-[0.035]">
-          {isAkatsuki ? (
-            <Cloud className="h-[min(80vw,420px)] w-[min(80vw,420px)] text-red-900" />
-          ) : (
-            <Leaf className="h-[min(80vw,380px)] w-[min(80vw,380px)] text-slate-700" />
-          )}
-        </div>
-        {Array.from({ length: 16 }, (_, index) => (
-          <span
-            key={index}
-            className={`absolute h-1 w-1 rounded-full animate-pulse ${isAkatsuki ? 'bg-red-300' : index % 2 ? 'bg-cyan-300' : 'bg-blue-300'}`}
-            style={{ left: `${(index * 37 + 9) % 100}%`, top: `${(index * 61 + 7) % 100}%`, animationDelay: `${(index % 5) * 300}ms` }}
-          />
-        ))}
-      </div>
-
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className={`relative z-10 flex max-h-[calc(100dvh-1rem)] w-full max-w-md flex-col justify-start overflow-x-hidden overflow-y-auto border border-white/85 bg-[rgba(255,255,255,0.82)] p-6 shadow-[0_20px_50px_rgba(0,10,30,0.08),0_2px_10px_rgba(0,0,0,0.03)] backdrop-blur-2xl transition-colors md:max-h-[96vh] md:rounded-[40px] sm:p-7 ${
-          isAkatsuki ? 'ring-1 ring-red-100' : ''
+        transition={{ duration: 0.18, ease: 'easeOut' }}
+        className={`relative z-10 flex max-h-[calc(100dvh-1rem)] w-full max-w-md flex-col justify-start overflow-x-hidden overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_12px_30px_rgba(15,23,42,0.1)] md:max-h-[96vh] sm:p-7 ${
+          isAkatsuki ? 'border-red-100' : ''
         }`}
       >
         <div className="relative z-20 mb-8 flex items-center justify-between">
@@ -692,10 +428,10 @@ export default function AuthScreen({ onLoginSuccess, playClickSound, playScrollS
 
         <div className="relative z-10 mb-9 text-center">
           <div className="relative inline-block">
-            <h1 className="auth-naruto-logo text-5xl tracking-wider text-slate-800 sm:text-7xl">
+            <h1 className={`auth-naruto-logo text-5xl tracking-wider text-slate-800 transition-opacity duration-150 sm:text-7xl ${authLogoFontsReady ? 'opacity-100' : 'opacity-0'}`}>
               NARUTO
             </h1>
-            <span className="auth-arena-tag absolute -bottom-2 right-0 rounded-full bg-cyan-100 px-2 py-0.5 text-[10px] font-extrabold tracking-widest text-cyan-700 transition-colors duration-500">
+            <span className={`auth-arena-tag absolute -bottom-2 right-0 rounded-full bg-cyan-100 px-2 py-0.5 text-[10px] font-extrabold tracking-widest text-cyan-700 transition-colors duration-500 ${authLogoFontsReady ? 'opacity-100' : 'opacity-0'}`}>
               MOBILE ARENA
             </span>
           </div>
@@ -856,35 +592,17 @@ export default function AuthScreen({ onLoginSuccess, playClickSound, playScrollS
                 {t('Lembrar meu login', 'Remember my login')}
               </label>
 
-              <div className="auth-chidori-wrap relative mt-2 w-full">
-                <canvas
-                  ref={authChidoriBorderCanvasRef}
-                  className="auth-chidori-border-canvas"
-                  aria-hidden="true"
-                />
+              <div className="mt-2 w-full">
                 <button
-                  ref={authChidoriButtonRef}
                   type="submit"
                   disabled={loading}
-                  onMouseEnter={event => event.currentTarget.parentElement?.classList.add('auth-chidori-shake')}
-                  onMouseLeave={event => event.currentTarget.parentElement?.classList.remove('auth-chidori-shake')}
-                  className="auth-chidori-button group relative z-10 flex w-full items-center justify-center gap-2 rounded-2xl px-1.5 py-0 text-center text-white disabled:cursor-wait disabled:opacity-60 sm:px-2 sm:py-0.5"
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-600 to-blue-700 px-5 py-3 text-center text-sm font-bold uppercase tracking-wider text-white shadow-md shadow-blue-900/15 transition-[transform,background-color,box-shadow] duration-150 hover:from-sky-500 hover:to-blue-600 hover:shadow-lg active:translate-y-px disabled:cursor-wait disabled:opacity-60"
                 >
-                  <span className="auth-chidori-inner" aria-hidden="true">
-                    <span className="auth-chidori-hover-flash" />
+                  <span>
+                    {loading ? t('ENTRANDO...', 'LOGGING IN...') : t('ENTRAR NA ARENA', 'ENTER THE ARENA')}
                   </span>
-                  <span className="auth-chidori-frame" aria-hidden="true" />
-                  <span className="auth-chidori-icon-wrap" aria-hidden="true">
-                    <canvas ref={authChidoriIconCanvasRef} width="160" height="160" />
-                  </span>
-                  <span className="auth-chidori-copy">
-                    <span className="auth-chidori-label">
-                      {loading ? t('ENTRANDO...', 'LOGGING IN...') : t('ENTRAR NA ARENA', 'ENTER THE ARENA')}
-                      <ArrowRight className="auth-chidori-arrow" aria-hidden="true" />
-                    </span>
-                  </span>
+                  {!loading && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
                 </button>
-                <span className="auth-chidori-aura" aria-hidden="true" />
               </div>
               <div className="mt-5 flex items-center gap-3 text-[10px] font-mono uppercase tracking-wider text-slate-400">
                 <span className="h-px flex-1 bg-slate-300/70" />
@@ -920,7 +638,7 @@ export default function AuthScreen({ onLoginSuccess, playClickSound, playScrollS
                     type="text"
                     value={regUser}
                     onChange={(e) => setRegUser(e.target.value.replace(/\s/g, ''))}
-                    placeholder={t('Ex: narutinho99', 'Ex: narutodev99')}
+                    placeholder={t('Ex: naruto99', 'e.g. naruto99')}
                     className={`w-full rounded-2xl border border-slate-200/80 bg-slate-100/85 py-3 pl-11 pr-4 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition ${inputFocus}`}
                   />
                 </div>

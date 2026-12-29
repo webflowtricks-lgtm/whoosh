@@ -920,6 +920,90 @@
           "currentValue": 0,
           "currentStreak": 0
         }
+      ],
+      "daily-2026-12-29-daily-victory": [
+        {
+          "id": "daily-2026-12-29-daily-victory-win",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "daily-2026-12-29-daily-technique": [
+        {
+          "id": "daily-2026-12-29-daily-technique-skills",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "daily-2026-12-29-daily-squad": [
+        {
+          "id": "daily-2026-12-29-daily-squad-characters",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "daily-2026-12-29-daily-damage": [
+        {
+          "id": "daily-2026-12-29-daily-damage-damage",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "weekly-2026-W53-weekly-wins": [
+        {
+          "id": "weekly-2026-W53-weekly-wins-wins",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "weekly-2026-W53-weekly-technique": [
+        {
+          "id": "weekly-2026-W53-weekly-technique-skills",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "weekly-2026-W53-weekly-damage": [
+        {
+          "id": "weekly-2026-W53-weekly-damage-damage",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "weekly-2026-W53-weekly-shield": [
+        {
+          "id": "weekly-2026-W53-weekly-shield-shield",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "weekly-2026-W53-weekly-healing": [
+        {
+          "id": "weekly-2026-W53-weekly-healing-healing",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "weekly-2026-W53-weekly-stuns": [
+        {
+          "id": "weekly-2026-W53-weekly-stuns-stuns",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "weekly-2026-W53-weekly-kills": [
+        {
+          "id": "weekly-2026-W53-weekly-kills-kills",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "weekly-2026-W53-weekly-counters": [
+        {
+          "id": "weekly-2026-W53-weekly-counters-counters",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
       ]
     },
     "questAiBattleIds": [
@@ -984,7 +1068,8 @@
       "afc271c7-1135-4b1f-b2b5-be275b240cf0",
       "51f5b5db-5a83-4d24-9c30-633601e01105",
       "72a937ec-9e4a-472e-8c6d-b50d7bb9c387",
-      "5e72034c-06dd-4dae-8de6-bf90e2a2834a"
+      "5e72034c-06dd-4dae-8de6-bf90e2a2834a",
+      "1798584544164-n82eq3pkfhh"
     ],
     "questMaintenanceInbox": [
       {
@@ -1074,7 +1159,7 @@
         "uchiha-itachi-skills": 0,
         "uchiha-sasuke-damage": 0,
         "uchiha-itachi-damage": 40,
-        "uchiha-sasuke-team-damage": 1080
+        "uchiha-sasuke-team-damage": 1300
       }
     },
     "skinFragments": {
@@ -6159,5 +6244,206 @@
         }
       }
     ]
+  },
+  {
+    "username": "999z",
+    "password": "9999",
+    "name": "9999",
+    "photoUrl": "https://raw.githubusercontent.com/naruto-unison/naruto-unison/master/static/img/ninja/naruto-uzumaki/icon.jpg",
+    "createdAt": "2026-12-29T21:47:38.611Z",
+    "village": "konoha",
+    "villageChangeCount": 0,
+    "ryos": 1275,
+    "tutorialRewardClaimed": true,
+    "collectedCardIds": [
+      "yoroi-akado-base",
+      "zabuza-base",
+      "temari-base",
+      "hoshigaki-kisame-body-double-(s)-base",
+      "kabuto-yakushi-base",
+      "guy-base",
+      "torune-aburame-(s)-base",
+      "deva-path-pain-(s)-base"
+    ],
+    "rewardRouletteSpinCount": 0,
+    "unlockedSkins": [
+      "kakashi-skin-7571"
+    ],
+    "rewardRouletteHistory": [
+      {
+        "id": "49f7147f246a766259f941689ba038c9-1",
+        "createdAt": "2026-12-29T21:51:50.966Z",
+        "draw": {
+          "prize": {
+            "id": "card-yoroi-akado-base",
+            "kind": "card",
+            "rarity": "comum",
+            "name": "Yoroi Akado",
+            "cardId": "yoroi-akado-base",
+            "characterName": "Yoroi Akado"
+          },
+          "duplicate": false,
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 9
+        }
+      },
+      {
+        "id": "49f7147f246a766259f941689ba038c9-2",
+        "createdAt": "2026-12-29T21:51:50.966Z",
+        "draw": {
+          "prize": {
+            "id": "skin-kakashi-skin-7571",
+            "kind": "skin",
+            "rarity": "comum",
+            "name": "Kakashi Hatake",
+            "skinId": "kakashi-skin-7571",
+            "characterName": "Kakashi Hatake"
+          },
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 8
+        }
+      },
+      {
+        "id": "49f7147f246a766259f941689ba038c9-3",
+        "createdAt": "2026-12-29T21:51:50.966Z",
+        "draw": {
+          "prize": {
+            "id": "card-zabuza-base",
+            "kind": "card",
+            "rarity": "rara",
+            "name": "Zabuza Momochi",
+            "cardId": "zabuza-base",
+            "characterName": "Zabuza Momochi"
+          },
+          "duplicate": false,
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 7
+        }
+      },
+      {
+        "id": "49f7147f246a766259f941689ba038c9-4",
+        "createdAt": "2026-12-29T21:51:50.966Z",
+        "draw": {
+          "prize": {
+            "id": "card-temari-base",
+            "kind": "card",
+            "rarity": "rara",
+            "name": "Temari",
+            "cardId": "temari-base",
+            "characterName": "Temari"
+          },
+          "duplicate": false,
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 6
+        }
+      },
+      {
+        "id": "49f7147f246a766259f941689ba038c9-5",
+        "createdAt": "2026-12-29T21:51:50.966Z",
+        "draw": {
+          "prize": {
+            "id": "card-hoshigaki-kisame-body-double-(s)-base",
+            "kind": "card",
+            "rarity": "comum",
+            "name": "Hoshigaki Kisame Body Double (S)",
+            "cardId": "hoshigaki-kisame-body-double-(s)-base",
+            "characterName": "Hoshigaki Kisame Body Double (S)"
+          },
+          "duplicate": false,
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 5
+        }
+      },
+      {
+        "id": "49f7147f246a766259f941689ba038c9-6",
+        "createdAt": "2026-12-29T21:51:50.966Z",
+        "draw": {
+          "prize": {
+            "id": "card-kabuto-yakushi-base",
+            "kind": "card",
+            "rarity": "rara",
+            "name": "Kabuto Yakushi",
+            "cardId": "kabuto-yakushi-base",
+            "characterName": "Kabuto Yakushi"
+          },
+          "duplicate": false,
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 4
+        }
+      },
+      {
+        "id": "49f7147f246a766259f941689ba038c9-7",
+        "createdAt": "2026-12-29T21:51:50.966Z",
+        "draw": {
+          "prize": {
+            "id": "card-guy-base",
+            "kind": "card",
+            "rarity": "comum",
+            "name": "Might Guy",
+            "cardId": "guy-base",
+            "characterName": "Might Guy"
+          },
+          "duplicate": false,
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 3
+        }
+      },
+      {
+        "id": "49f7147f246a766259f941689ba038c9-8",
+        "createdAt": "2026-12-29T21:51:50.966Z",
+        "draw": {
+          "prize": {
+            "id": "card-torune-aburame-(s)-base",
+            "kind": "card",
+            "rarity": "comum",
+            "name": "Torune Aburame (S)",
+            "cardId": "torune-aburame-(s)-base",
+            "characterName": "Torune Aburame (S)"
+          },
+          "duplicate": false,
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 2
+        }
+      },
+      {
+        "id": "49f7147f246a766259f941689ba038c9-9",
+        "createdAt": "2026-12-29T21:51:50.966Z",
+        "draw": {
+          "prize": {
+            "id": "duplicate-skin-ryos",
+            "kind": "ryos",
+            "rarity": "comum",
+            "name": "25 Ryos",
+            "amount": 25
+          },
+          "duplicate": true,
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 1
+        }
+      },
+      {
+        "id": "49f7147f246a766259f941689ba038c9-10",
+        "createdAt": "2026-12-29T21:51:50.966Z",
+        "draw": {
+          "prize": {
+            "id": "card-deva-path-pain-(s)-base",
+            "kind": "card",
+            "rarity": "lendaria",
+            "name": "Deva Path Pain (S)",
+            "cardId": "deva-path-pain-(s)-base",
+            "characterName": "Deva Path Pain (S)"
+          },
+          "duplicate": false,
+          "guaranteedLegendary": true,
+          "spinsUntilLegendary": 10
+        }
+      }
+    ],
+    "equippedCharacterSkins": {
+      "kakashi": "kakashi-skin-7571"
+    },
+    "equippedShopSkins": {},
+    "equippedSkillSkins": {},
+    "characterSelectSkinGuideSeen": true
   }
 ]

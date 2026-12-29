@@ -77,6 +77,7 @@ interface MainMenuProps {
 
 export default function MainMenu({ onStartGame, isMuted, onToggleMute, playClickSound, playScrollSound, playWinSound, playUahSound, onOpenAdmin, user, onLogout, onUpdateUser, audioSettings, onUpdateAudioSetting }: MainMenuProps) {
   const { t } = useLanguage();
+  const [appVersion, setAppVersion] = useState<string | null>(null);
   const [showRules, setShowRules] = useState(false);
   const [showEventsModal, setShowEventsModal] = useState(false);
   const [showShopModal, setShowShopModal] = useState(false);
@@ -90,6 +91,28 @@ export default function MainMenu({ onStartGame, isMuted, onToggleMute, playClick
   const arenaButtonRef = useRef<HTMLButtonElement>(null);
   const rasenganCanvasRef = useRef<HTMLCanvasElement>(null);
   const portraitCarouselRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadAppVersion = async () => {
+      try {
+        const response = await fetch(`/app-version.json?check=${Date.now()}`, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`App version request failed with HTTP ${response.status}.`);
+        const release = await response.json() as { version?: unknown };
+        if (typeof release.version !== 'string' || !release.version.trim()) {
+          throw new Error('The published app version manifest is invalid.');
+        }
+        if (active) setAppVersion(release.version);
+      } catch (error) {
+        if (active) console.error('Failed to load the app version for the main menu:', error);
+      }
+    };
+
+    void loadAppVersion();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     setNewCardIds(user ? getNewCardIds(user.username) : []);
@@ -852,7 +875,7 @@ export default function MainMenu({ onStartGame, isMuted, onToggleMute, playClick
         </div>
         <div className="self-end md:self-center flex items-center gap-4">
           <span className="flex items-center gap-1"><Shield className="w-3.5 h-3.5 text-orange-500/60" /> {t('Anti-Cheat Verificado', 'Anti-Cheat Verified')}</span>
-          <span className="flex items-center gap-1"><Award className="w-3.5 h-3.5 text-blue-500/60" />Engine v1.0.0</span>
+          <span className="flex items-center gap-1"><Award className="w-3.5 h-3.5 text-blue-500/60" />{t('Versão', 'Version')}{appVersion ? ` v${appVersion}` : ''}</span>
           <span
             className="self-end rounded border border-white/10 bg-black/40 px-2 py-1 text-[10px] text-slate-400"
             title={t(
