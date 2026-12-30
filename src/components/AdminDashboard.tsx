@@ -5114,7 +5114,10 @@ const newSkill: Skill = {
                               🌀 Stun Condicional
                             </span>
                             <p className="text-[9px] text-slate-400">
-                              Se a habilidade/efeito específico estiver ATIVO (em mim ou no Oponente), esta skill STUNNA o inimigo. Escolha quais classes o stun bloqueia.
+                              {t(
+                                'Se a habilidade/efeito específico estiver ATIVO (em mim ou no Oponente), esta skill ATORDOA o inimigo. Escolha quais classes o stun bloqueia.',
+                                'If the specified skill/effect is ACTIVE (on me or the opponent), this skill STUNS the enemy. Choose which classes the stun blocks.'
+                              )}
                             </p>
                           </div>
                           <button
@@ -5149,7 +5152,7 @@ const newSkill: Skill = {
                               return (
                                 <div key={rIdx} className="space-y-2 bg-slate-950 p-2 rounded-lg border border-slate-800 text-[10px] font-mono">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-yellow-400 font-bold">Stunnar quando ativo:</span>
+                                    <span className="text-yellow-400 font-bold">{t('Atordoar quando ativo:', 'Stun when active:')}</span>
                                     <select
                                       value={rule.activeOn || 'target'}
                                       onChange={(e) => {

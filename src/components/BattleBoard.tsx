@@ -2160,6 +2160,32 @@ export default function BattleBoard({
     : 'Renegado S-Rank';
   const opponentTitleDisplay = localizeContentText(opponentTitle, findTitleItem(titleShopItems, opponentTitle)?.nameEn, language);
   const opponentTitleTheme = getTitleThemeClass(findTitleItem(titleShopItems, opponentTitle)?.titleTheme);
+  const renderInlineRankBadge = (rank: typeof playerCurrentRank, iconColor: string) => {
+    const isNone = !rank.color || rank.color === 'none';
+    const bgClass = isNone
+      ? ''
+      : (rank.color.includes('bg-gradient') ? rank.color : `bg-gradient-to-r ${rank.color}`);
+
+    return (
+      <span
+        className={`battle-profile-rank-inline relative flex w-max max-w-[120px] items-center gap-1 overflow-hidden whitespace-nowrap rounded-lg border px-2 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider shadow-md ${bgClass}`}
+        style={{
+          ...(rank.bgColor ? { backgroundColor: rank.bgColor } : {}),
+          color: rank.fontColor || '#ffffff'
+        }}
+      >
+        {rank.imageUrl && (
+          <img src={rank.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />
+        )}
+        {rank.iconUrl ? (
+          <img src={rank.iconUrl} alt="" className="relative z-10 h-3 w-3 object-contain" />
+        ) : (
+          <Award className={`relative z-10 h-3 w-3 ${iconColor}`} />
+        )}
+        <span className="relative z-10">{localizeContentText(rank.name, undefined, language)}</span>
+      </span>
+    );
+  };
 
   // 🔑 ONLINE INITIATIVE — single source of truth, server-authoritative.
   // Both clients share the same room `seed`. Turn 1's starter is the seed-derived
@@ -2214,6 +2240,24 @@ export default function BattleBoard({
     });
     return map;
   }, []);
+
+  const skillReferencePattern = useMemo(() => {
+    const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const skillNames = new Set<string>();
+    skillOwnerMap.forEach((_owner, name) => {
+      [name, translateSkillName(name, 'pt'), translateSkillName(name, 'en')].forEach(translatedName => {
+        if (translatedName.trim().length > 2) skillNames.add(translatedName);
+      });
+    });
+    const alternatives = Array.from(skillNames)
+      .sort((a, b) => b.length - a.length)
+      .map(escapeRegex);
+    if (alternatives.length === 0) return null;
+    return new RegExp(
+      `(^|[^A-Za-zÀ-ÖØ-öø-ÿ0-9_])(${alternatives.join('|')})(?=$|[^A-Za-zÀ-ÖØ-öø-ÿ0-9_])`,
+      'gi'
+    );
+  }, [skillOwnerMap]);
 
   useEffect(() => {
     if (isQuestModalOpen) {
@@ -6162,7 +6206,7 @@ const handleTradeChakra = () => {
                 newLogs.push({
                   id: Math.random().toString(),
                   turn,
-                  message: `🛡️ ${defaultTarget.character.name} tentou stunnar ${source.character.name} no contra-ataque, mas ele é IMUNE a stun!`,
+                  message: `🛡️ ${defaultTarget.character.name} tentou atordoar ${source.character.name} no contra-ataque, mas ele é IMUNE a stun!`,
                   type: 'buff',
                 });
                 continue;
@@ -14646,7 +14690,7 @@ splashOnlyTargets = splashPool.filter(c =>
                     newLogs.push({
                       id: Math.random().toString(),
                       turn,
-                      message: `🛡️ ${target.character.name} tentou stunnar ${source.character.name} no contra-ataque, mas ele é IMUNE a stun!`,
+                      message: `🛡️ ${target.character.name} tentou atordoar ${source.character.name} no contra-ataque, mas ele é IMUNE a stun!`,
                       type: 'buff',
                     });
                     continue;
@@ -18117,7 +18161,224 @@ if (skill.redirectOffensiveToCaster) {
   const renderSkillCustomEffects = (skill: Skill, compact = false) => {
     const effects: { label: string; value: string; color: string; targetLabel?: string }[] = [];
 
+    const currentSkillNames = new Set([
+      skill.name,
+      translateSkillName(skill.name, 'pt'),
+      translateSkillName(skill.name, 'en'),
+    ].map(name => name.toLowerCase()));
+    const renderSkillReferenceText = (text: string): React.ReactNode[] => {
+      if (!skillReferencePattern) return [text];
+      const matches = Array.from(text.matchAll(skillReferencePattern), match => ({
+        start: (match.index ?? 0) + (match[1]?.length ?? 0),
+        value: match[2] || '',
+      })).filter(match => !currentSkillNames.has(match.value.toLowerCase()));
+      const nodes: React.ReactNode[] = [];
+      let cursor = 0;
+
+      matches.forEach((match, index) => {
+        if (match.start < cursor) return;
+        if (match.start > cursor) nodes.push(text.slice(cursor, match.start));
+        nodes.push(
+          <span key={`skill-label-${index}`} className="battle-skill-reference text-slate-900 font-extrabold">
+            {match.value}
+          </span>
+        );
+        cursor = match.start + match.value.length;
+      });
+
+      if (cursor < text.length) nodes.push(text.slice(cursor));
+      return nodes;
+    };
+
     const fmtDur = (d?: number) => (d && d >= 99999 ? 'Infinito' : `${d || 1} ${(d || 1) === 1 ? 'Turno' : 'Turnos'}`);
+    const renderSkillEffectValue = (value: string, titleColor: string, effectLabel: string) => {
+      const localizedValue = localizeContentText(value, undefined, language);
+      const titleColorClass = titleColor.split(/\s+/).find(className => className.startsWith('text-')) || '';
+      const nodes: React.ReactNode[] = [];
+      let nodeIndex = 0;
+      const effectLabelLower = effectLabel.toLowerCase();
+      const emphasisPatterns = [
+        'imune|immune|invulner[aá]vel|invulnerable',
+        'efeitos\\s+ocultos|hidden\\s+effects',
+        'ignor(?:a|am|ado|ada|ados|adas|ando|ar)|ignore(?:s|d|ing)?',
+        'remov(?:e|es)\\s+(?:escudos?|shields?)',
+        'aumenta\\s+o\\s+custo|increases?\\s+(?:the\\s+)?cost',
+        'mata\\s+instantaneamente|instantly\\s+kills?|kills?\\s+instantly',
+        'invulnerabilidade\\s+total|total\\s+invulnerability',
+        'dren(?:a|am|ado|ada|ados|adas|ando|ar)|drain(?:s|ed|ing)?',
+        'incapaz\\s+de\\s+reduzir\\s+dano|cannot\\s+reduce\\s+damage',
+        'incapaz|cannot',
+        'amig[aá]ve(?:l|is)|friendly',
+        'n[aã]o|not',
+        'stacks?\\s+passiv[oa]s?|passive\\s+stacks?',
+        'reflet(?:e|ir|ido|ida|idos|idas)|reflect(?:s|ed|ing)?',
+        'dano\\s+direto|direct\\s+damage',
+        'altera\\s+a\\s+recarga|changes?\\s+(?:the\\s+)?cooldown',
+        'altera\\s+o\\s+alvo|changes?\\s+(?:the\\s+)?target',
+        'custo\\s+alterado|cost\\s+(?:changed|altered)',
+        'reduz\\s+o\\s+dano(?:\\s+causado\\s+pelo\\s+inimigo|\\s+do\\s+inimigo)?|reduces?\\s+(?:the\\s+)?enemy\\x27s\\s+damage(?:\\s+dealt)?',
+        'atordoa|stuns?|stunned',
+        'contra-atacad[oa]s?|counter[- ]?attacked|countered',
+      ];
+      if (
+        effectLabelLower === 'limpeza de debuffs' ||
+        effectLabelLower === 'limpeza ao curar' ||
+        effectLabelLower.includes('remover chakra') ||
+        effectLabelLower.includes('remover contra-ataques e refletir')
+      ) {
+        emphasisPatterns.push('remove(?:s|d|ing)?');
+      }
+      if (effectLabelLower.includes('contra-ataque') || effectLabelLower.includes('counterattack')) {
+        emphasisPatterns.push('anula(?:r|da|do|das|dos)?|annuls?|nullifies?|negates?');
+      }
+      if (
+        (effectLabelLower.includes('dano bônus') && effectLabelLower.includes('contra-ataque')) ||
+        effectLabelLower.includes('counterattack damage bonus')
+      ) {
+        emphasisPatterns.push('contra[- ]ataque|counter[- ]attack');
+      }
+      if (effectLabelLower.includes('punição') || effectLabelLower.includes('punishment')) {
+        emphasisPatterns.push('sofre|suffer(?:s|ed|ing)?');
+      }
+      if (effectLabelLower.includes('dano por stack') || effectLabelLower.includes('damage per stack')) {
+        emphasisPatterns.push('ganha(?:m)?|gain(?:s)?');
+      }
+      if (effectLabelLower.includes('gerar chakra') || effectLabelLower.includes('chakra gain')) {
+        emphasisPatterns.push('gera(?:m|r|ndo)?|generate(?:s|d|ing)?');
+      }
+      const chakraCostColorClasses: Record<string, string> = {
+        tai: 'text-green-700',
+        nin: 'text-blue-700',
+        gen: 'text-slate-700',
+        blood: 'text-red-700',
+        rand: 'text-slate-700',
+      };
+
+      const isTargetChange = effectLabelLower.includes('novo alvo') ||
+        effectLabelLower.includes('mudança de alvo') ||
+        effectLabelLower.includes('target change') ||
+        effectLabelLower.includes('new target');
+      const appendHighlightedTerms = (text: string): void => {
+        if (isTargetChange) {
+          const bracketTargetMatch = /(?:Altera o alvo para|Changes? (?:the )?target to)\s+\[([^\]]+)\]/i.exec(text);
+          const inlineTargetMatch = /(?:o alvo vira|(?:the )?target becomes)\s+(.+?)\s*$/i.exec(text);
+          const targetMatch = bracketTargetMatch || inlineTargetMatch;
+          if (targetMatch) {
+            const targetText = targetMatch[1];
+            const targetStart = (targetMatch.index ?? 0) + targetMatch[0].indexOf(targetText);
+            appendHighlightedTerms(text.slice(0, targetStart));
+            nodes.push(
+              <span key={`target-label-${nodeIndex++}`} className={`battle-skill-effect-highlight ${titleColorClass} font-extrabold`}>
+                {targetText}
+              </span>
+            );
+            appendHighlightedTerms(text.slice(targetStart + targetText.length));
+            return;
+          }
+        }
+
+        const highlightPattern = new RegExp(
+          `[+-]?\\d+(?:[.,]\\d+)?%?(?:x)?|\\b(?:${emphasisPatterns.join('|')})(?![A-Za-zÀ-ÖØ-öø-ÿ0-9_])`,
+          'gi'
+        );
+        const highlightMatches = Array.from(text.matchAll(highlightPattern), match => ({
+          start: match.index ?? 0,
+          value: match[0],
+        }));
+        const skillMatches = skillReferencePattern
+          ? Array.from(text.matchAll(skillReferencePattern), match => ({
+              start: (match.index ?? 0) + (match[1]?.length ?? 0),
+              value: match[2] || '',
+            })).filter(match => !currentSkillNames.has(match.value.toLowerCase()))
+          : [];
+        let highlightIndex = 0;
+        let skillIndex = 0;
+        let cursor = 0;
+
+        while (highlightIndex < highlightMatches.length || skillIndex < skillMatches.length) {
+          const highlightMatch = highlightMatches[highlightIndex];
+          const skillMatch = skillMatches[skillIndex];
+          const skillStart = skillMatch?.start ?? Number.POSITIVE_INFINITY;
+          const highlightStart = highlightMatch?.start ?? Number.POSITIVE_INFINITY;
+
+          if (skillMatch && skillStart <= highlightStart) {
+            if (skillStart < cursor) {
+              skillIndex++;
+              continue;
+            }
+            if (skillStart > cursor) nodes.push(text.slice(cursor, skillStart));
+            nodes.push(
+              <span key={`skill-reference-${nodeIndex++}`} className="battle-skill-reference text-slate-900 font-extrabold">
+                {skillMatch.value}
+              </span>
+            );
+            cursor = skillStart + skillMatch.value.length;
+            skillIndex++;
+          } else if (highlightMatch) {
+            if (highlightStart < cursor) {
+              highlightIndex++;
+              continue;
+            }
+            if (highlightStart > cursor) nodes.push(text.slice(cursor, highlightStart));
+            nodes.push(
+              <span key={`highlight-${nodeIndex++}`} className={`battle-skill-effect-highlight ${titleColorClass} font-extrabold`}>
+                {highlightMatch.value}
+              </span>
+            );
+            cursor = highlightStart + highlightMatch.value.length;
+            highlightIndex++;
+          }
+        }
+
+        if (cursor < text.length) nodes.push(text.slice(cursor));
+      };
+
+      const appendCostTypes = (text: string) => {
+        const costTypePattern = /\b(Tai|Nin|Gen|Blood|Rand)\b/gi;
+        let cursor = 0;
+        let match: RegExpExecArray | null;
+
+        while ((match = costTypePattern.exec(text)) !== null) {
+          if (match.index > cursor) nodes.push(text.slice(cursor, match.index));
+          nodes.push(
+            <span key={`cost-${nodeIndex++}`} className={`battle-skill-cost-type ${chakraCostColorClasses[match[0].toLowerCase()]}`}>
+              {match[0]}
+            </span>
+          );
+          cursor = match.index + match[0].length;
+        }
+
+        if (cursor < text.length) nodes.push(text.slice(cursor));
+      };
+
+      const costChangeMatch = /^(?:Custo alterado para|Cost changes to)\s+\[([^\]]*)\]/i.exec(localizedValue);
+      if (costChangeMatch) {
+        const openingBracketIndex = costChangeMatch[0].indexOf('[');
+        appendHighlightedTerms(localizedValue.slice(0, openingBracketIndex));
+        nodes.push('[');
+        appendCostTypes(costChangeMatch[1]);
+        nodes.push(']');
+        appendHighlightedTerms(localizedValue.slice(costChangeMatch[0].length));
+        return nodes;
+      }
+
+      const durationPattern = /(?:\b(?:por|durante|for)\s+)?(?:\btempo\s+indeterminado\b|\b(?:infinito|infinite|permanente|permanent)\b|\d+(?:[.,]\d+)?\s*(?:turnos?(?:\s*\(s\))?|turns?(?:\s*\(s\))?)(?=\b|\s|$|[.,;:!?])|∞)/gi;
+      let cursor = 0;
+      let durationMatch: RegExpExecArray | null;
+
+      while ((durationMatch = durationPattern.exec(localizedValue)) !== null) {
+        appendHighlightedTerms(localizedValue.slice(cursor, durationMatch.index));
+        nodes.push(
+          <span key={`duration-${nodeIndex++}`} className="battle-skill-effect-duration font-extrabold">
+            {durationMatch[0]}
+          </span>
+        );
+        cursor = durationMatch.index + durationMatch[0].length;
+      }
+
+      appendHighlightedTerms(localizedValue.slice(cursor));
+      return nodes;
+    };
 
     const getTargetLabel = (override?: string, defaultT: string = 'Alvo Principal') => {
       if (!override) return defaultT;
@@ -18342,7 +18603,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
           : 'Dano';
         const ignoreStr = rule.ignoreBaseDamage !== false ? ' (substitui dano base)' : '';
         effects.push({
-          label: `Regra de Dano (${rule.activeSkillName})`,
+          label: 'Regra de Dano',
           value: `+${rule.damageBoost} de ${typeLabel} quando ${rule.activeSkillName} estiver ativo${ignoreStr}`,
           color: 'text-rose-950 font-extrabold',
           targetLabel: 'Condicional'
@@ -18712,7 +18973,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
         if (rule.overrideCost !== undefined) {
           const costStr = rule.overrideCost.length > 0 ? rule.overrideCost.join(', ') : 'GRÁTIS (0 Custo)';
           effects.push({
-            label: `Novo Custo (${rule.activeSkillName})`,
+            label: 'Novo Custo',
             value: `Custo alterado para [${costStr}] quando ${rule.activeSkillName} estiver ativo`,
             color: 'text-amber-950 font-extrabold',
             targetLabel: 'Condicional'
@@ -18720,7 +18981,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
         } else if (rule.reduceAmount && rule.reduceAmount > 0) {
           const chakraType = rule.reduceType || rule.reduceSpecificType || 'Rand';
           effects.push({
-            label: `Custo Reduzido (${rule.activeSkillName})`,
+            label: 'Custo Reduzido',
             value: `Custa ${rule.reduceAmount} ${chakraType === 'Rand' ? 'Chakra Aleatório' : chakraType} a menos enquanto ${rule.activeSkillName} estiver ativo`,
             color: 'text-emerald-950 font-extrabold',
             targetLabel: 'Condicional'
@@ -18735,7 +18996,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
         if (!rule.activeSkillName) return;
         if (rule.removeAmount && rule.removeAmount > 0) {
           effects.push({
-            label: `Remover Chakra (${rule.activeSkillName})`,
+            label: 'Remover Chakra',
             value: `Remove ${rule.removeAmount} chakra aleatório do estoque inimigo quando ${rule.activeSkillName} estiver ativo`,
             color: 'text-purple-950 font-extrabold',
             targetLabel: 'Condicional'
@@ -18750,7 +19011,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
         if (!rule.activeSkillName) return;
         if (rule.chakraAmount && rule.chakraAmount > 0) {
           effects.push({
-            label: `Roubar Chakra (${rule.activeSkillName})`,
+            label: 'Roubar Chakra',
             value: `Rouba ${rule.chakraAmount} chakra aleatório do estoque inimigo quando ${rule.activeSkillName} estiver ativo${rule.ignoreInvulnerable ? ' (ignora invulnerabilidade)' : ''}`,
             color: 'text-cyan-950 font-extrabold',
             targetLabel: 'Condicional'
@@ -18764,7 +19025,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
       skill.killWhenActiveRules.forEach(rule => {
         if (!rule.activeSkillName) return;
         effects.push({
-          label: `Execução Instantânea (${rule.activeSkillName})`,
+          label: 'Execução Instantânea',
           value: `MATA instantaneamente o Oponente que estiver com ${rule.activeSkillName} ativo nele${rule.killHpThreshold && rule.killHpThreshold > 0 ? ` e a vida dele estiver com HP ≤ ${rule.killHpThreshold}` : ''}${rule.killScope === 'self_and_target' ? ' — e VOCÊ também morre (sacrifício)' : ''}`,
           color: 'text-red-950 font-extrabold',
           targetLabel: 'Condicional'
@@ -18778,7 +19039,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
         if (!rule.activeSkillName) return;
         const where = rule.activeOn === 'self' ? 'em MIM' : 'no Oponente';
         effects.push({
-          label: `Ignorar Invuln. (${rule.activeSkillName})`,
+          label: 'Ignorar Invulnerabilidade',
           value: `IGNORA a invulnerabilidade quando ${rule.activeSkillName} estiver ativo ${where}`,
           color: 'text-amber-950 font-extrabold',
           targetLabel: 'Condicional'
@@ -18796,8 +19057,8 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
           ? 'Stun Completo'
           : `Stun (${classes.join(' + ')})`;
         effects.push({
-          label: `Stun Condicional (${rule.activeSkillName})`,
-          value: `STUNNA o inimigo por ${fmtDur(rule.stunTurns || 1)} (${blockLabel}) quando ${rule.activeSkillName} estiver ativo ${where}`,
+          label: 'Stun Condicional',
+          value: `ATORDOA o inimigo por ${fmtDur(rule.stunTurns || 1)} (${blockLabel}) quando ${rule.activeSkillName} estiver ativo ${where}`,
           color: 'text-yellow-950 font-extrabold',
           targetLabel: 'Condicional'
         });
@@ -18812,7 +19073,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
         const recipient = rule.shieldTarget === 'team' ? 'TODA a minha equipe' : 'MIM';
         const durText = rule.shieldDuration && rule.shieldDuration < 99999 ? ` por ${fmtDur(rule.shieldDuration)}` : '';
         effects.push({
-          label: `Escudo Condicional (${rule.activeSkillName})`,
+          label: 'Escudo Condicional',
           value: `Concede +${rule.shieldVal || 0} de escudo a ${recipient}${durText} quando ${rule.activeSkillName} estiver ativo ${where}`,
           color: 'text-sky-950 font-extrabold',
           targetLabel: 'Condicional'
@@ -18831,7 +19092,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
             ? 'não pode ser CONTRA-ATACADA'
             : 'não pode ser REFLETIDA';
         effects.push({
-          label: `Sem Contra-Ataque/Reflexo Condicional (${rule.activeSkillName})`,
+          label: 'Sem Contra-Ataque/Reflexo Condicional',
           value: `[${skill.name}] ${blockText} enquanto [${rule.activeSkillName}] estiver ativo ${where}`,
           color: 'text-amber-950 font-extrabold',
           targetLabel: 'Condicional'
@@ -18953,7 +19214,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
           'AnyLiving': 'Qualquer Personagem Vivo',
         };
         effects.push({
-          label: `Mudança de Alvo (${rule.markingSkillName})`,
+          label: 'Mudança de Alvo',
           value: `Quando ${rule.markingSkillName} tiver ${Math.max(1, rule.requiredStacks || 1)} stacks, o alvo vira ${targetMap[rule.overrideTarget || 'AllEnemies'] || rule.overrideTarget} por ${fmtDur(rule.durationTurns || 1)}`,
           color: 'text-rose-950 font-extrabold',
           targetLabel: 'Stack'
@@ -18971,7 +19232,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
           affliction: 'Aflição', dot: 'Queimadura', bleeding: 'Sangramento',
         };
         effects.push({
-          label: `Dano Adicional (${rule.markingSkillName})`,
+          label: 'Dano Adicional',
           value: `Quando ${rule.markingSkillName} tiver ${Math.max(1, rule.requiredStacks || 1)} stacks, dá +${rule.bonusDamage || 0} de ${typeLabels[rule.damageType || 'damage'] || 'Dano'} por ${fmtDur(rule.durationTurns || 1)}`,
           color: 'text-orange-950 font-extrabold',
           targetLabel: 'Stack'
@@ -18993,7 +19254,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
         };
         const targetLabel = targetMap[rule.overrideTarget] || rule.overrideTarget;
         effects.push({
-          label: `Novo Alvo (${rule.activeSkillName})`,
+          label: 'Novo Alvo',
           value: `Altera o alvo para [${targetLabel}] quando ${rule.activeSkillName} estiver ativo${rule.oncePerActivation ? ' — SÓ NA 1ª VEZ POR ATIVAÇÃO (depois volta ao normal; reativar a condição reseta)' : ''}`,
           color: 'text-indigo-950 font-extrabold',
           targetLabel: 'Condicional'
@@ -19005,7 +19266,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
       skill.cooldownRules.forEach(rule => {
         if (!rule.activeSkillName) return;
         effects.push({
-          label: `Novo Cooldown (${rule.activeSkillName})`,
+          label: 'Novo Cooldown',
           value: `Altera a recarga para [${rule.overrideCooldown} Turno(s)] quando ${rule.activeSkillName} estiver ativo`,
           color: 'text-cyan-950 font-extrabold',
           targetLabel: 'Condicional'
@@ -19017,7 +19278,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
       skill.cooldownReduceRules.forEach(rule => {
         if (!rule.activeSkillName || !rule.targetSkillName || !(rule.reduceAmount > 0)) return;
         effects.push({
-          label: `Reduzir Recarga (${rule.activeSkillName})`,
+          label: 'Reduzir Recarga',
           value: `Reduz a recarga atual de [${rule.targetSkillName}] em ${rule.reduceAmount} turno(s) quando ${rule.activeSkillName} estiver ativo`,
           color: 'text-cyan-950 font-extrabold',
           targetLabel: 'Condicional'
@@ -19066,7 +19327,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
       skill.healRules.forEach(rule => {
         if (!rule.activeSkillName || rule.healBoost <= 0) return;
         effects.push({
-          label: `Cura Extra (${rule.activeSkillName})`,
+          label: 'Cura Extra',
           value: `+${rule.healBoost} de cura quando ${rule.activeSkillName} estiver ativo`,
           color: 'text-emerald-950 font-extrabold',
           targetLabel: 'Condicional'
@@ -19083,7 +19344,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
           : rule.damageType === 'affliction' ? 'Aflição'
           : 'Dano Adicional';
         effects.push({
-          label: `Dano por Stack em Mim (${rule.stackType})`,
+          label: 'Dano por Stack em Mim',
           value: `Ganha +${rule.damagePerStack} de ${typeLabel} para esta habilidade a cada acúmulo (stack) de "${rule.stackType}" no Conjurador (Mim)`,
           color: 'text-amber-950 font-extrabold',
           targetLabel: 'Conjurador (Mim)'
@@ -19107,7 +19368,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
         const durStr = rule.duration && rule.duration >= 99999 ? ' por tempo indeterminado' : rule.duration && rule.duration > 1 ? ` por ${rule.duration} turnos` : '';
         const remStr = rule.removeStacks && rule.removeStacks > 0 ? ` (consome ${rule.removeStacks} stack(s))` : '';
         effects.push({
-          label: `Dano por Stack no Alvo (${rule.stackType})`,
+          label: 'Dano por Stack no Alvo',
           value: `Ganha +${rule.damagePerStack} de ${typeLabel} para esta habilidade a cada acúmulo de "${rule.stackType}" ${srcLabel}${durStr}${remStr}`,
           color: 'text-rose-950 font-extrabold',
           targetLabel: rule.stackSource === 'self' ? 'Conjurador (Mim)' : 'Inimigo / Alvo'
@@ -19168,28 +19429,40 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
           <span className="bg-amber-900/30 text-amber-950 px-1.5 py-0.2 rounded-full text-[9px] font-extrabold">{effects.length}</span>
         </p>
         <div className={compact ? 'mv-skill-detail-effect-list' : 'grid grid-cols-1 gap-1.5'}>
-          {effects.map((eff, idx) => (
-            <div
-              key={idx}
-              className={compact
-                ? 'mv-skill-detail-effect'
-                : 'flex flex-col gap-1 bg-amber-100/70 border border-amber-900/30 p-2 rounded-lg text-[10px] font-sans shadow-sm'}
-            >
-              <div className="flex items-center justify-between">
-                <span className={`${eff.color} font-extrabold text-[10px]`}>{localizeContentText(eff.label, undefined, language)}</span>
-              </div>
-              <p className="text-slate-900 font-semibold text-[10px] leading-tight">
-                {localizeContentText(eff.value, undefined, language)}
-              </p>
-              {eff.targetLabel && (
-                <div className="pt-1 border-t border-amber-900/15 flex items-center justify-end">
-                  <span className="text-[8px] text-amber-900/80 font-extrabold bg-amber-900/10 px-1.5 py-0.5 rounded border border-amber-900/20 whitespace-nowrap">
-                    🎯 <span className="text-amber-950 font-black">{localizeContentText(eff.targetLabel, undefined, language)}</span>
+          {effects.map((eff, idx) => {
+            const titleColor = compact && eff.label === 'Dano Direto'
+              ? 'text-red-700 font-extrabold'
+              : compact && eff.label === 'Atordoar (Stun)'
+                ? 'text-violet-700 font-extrabold'
+                : eff.color;
+
+            return (
+              <div
+                key={idx}
+                className={compact
+                  ? 'mv-skill-detail-effect'
+                  : 'flex flex-col gap-1 bg-amber-100/70 border border-amber-900/30 p-2 rounded-lg text-[10px] font-sans shadow-sm'}
+              >
+                <div className="flex items-center justify-between">
+                  <span className={`${titleColor} text-[10px]`}>
+                    {compact
+                      ? localizeContentText(eff.label, undefined, language)
+                      : renderSkillReferenceText(localizeContentText(eff.label, undefined, language))}
                   </span>
                 </div>
-              )}
-            </div>
-          ))}
+                <p className="text-slate-900 font-semibold text-[10px] leading-tight">
+                  {renderSkillEffectValue(eff.value, titleColor, eff.label)}
+                </p>
+                {eff.targetLabel && (
+                  <div className="pt-1 border-t border-amber-900/15 flex items-center justify-end">
+                    <span className="text-[8px] text-amber-900/80 font-extrabold bg-amber-900/10 px-1.5 py-0.5 rounded border border-amber-900/20 whitespace-nowrap">
+                      🎯 <span className="text-amber-950 font-black">{localizeContentText(eff.targetLabel, undefined, language)}</span>
+                    </span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     );
@@ -19721,12 +19994,16 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
 
             {/* Profile Info details (Foreground z-10 above banner) */}
             <div className="mv-profile-info relative z-10 flex-1 text-left">
-              <p className="text-xs font-mono text-orange-400 font-black uppercase tracking-wider mb-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+              <p className="battle-profile-title-normal text-xs font-mono text-orange-400 font-black uppercase tracking-wider mb-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
                 {user.title || 'Shinobi'}
               </p>
+              <span className={`battle-title-badge title-theme-preview ${playerTitleTheme} max-w-[120px] truncate px-2 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider battle-profile-title-chip`}>
+                {playerTitleDisplay}
+              </span>
               <h4 className="text-base font-black tracking-tight text-white uppercase truncate flex items-center gap-1.5 font-display group-hover:text-orange-400 transition-colors drop-shadow-[0_1.5px_3px_rgba(0,0,0,0.9)]">
                 {user.name}
               </h4>
+              {renderInlineRankBadge(playerCurrentRank, 'text-amber-300')}
               <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                 <span className="battle-profile-chakra text-[10px] font-mono font-bold text-amber-300 bg-amber-950/90 border border-amber-500/60 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-md">
                   ⚡ Chakra: {Object.values(playerChakra).reduce((a, b) => a + b, 0)}
@@ -20848,9 +21125,9 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
                   </div>
                 </div>
 
-                {/* Below Papers: Classes, Tags, Requirements & Description */}
+                {/* Below Papers: Classes, Requirements & Description */}
                 <div className="rounded-lg p-2.5 space-y-2 overflow-y-auto max-h-[190px] battle-skill-scrollbar">
-                  {/* Classes & Tags */}
+                  {/* Classes */}
                   {inspectedSkill.skill.classes && inspectedSkill.skill.classes.length > 0 && (
                     <div className="flex flex-wrap gap-1">
                       {inspectedSkill.skill.classes.map((cls, idx) => (
@@ -20858,22 +21135,6 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
                           {translateGameText(cls, language)}
                         </span>
                       ))}
-                    </div>
-                  )}
-
-                  {/* Protection & Immunity Tags */}
-                  {(inspectedSkill.skill.cannotBeCountered || inspectedSkill.skill.cannotBeReflected) && (
-                    <div className="flex flex-wrap gap-1">
-                      {inspectedSkill.skill.cannotBeCountered && (
-                        <span className="text-[9px] font-mono bg-red-900/20 text-red-950 px-2 py-0.5 rounded border border-red-900/30 font-bold uppercase">
-                          {t('🚫 Incontra-atacável', '🚫 Uncounterable')}
-                        </span>
-                      )}
-                      {inspectedSkill.skill.cannotBeReflected && (
-                        <span className="text-[9px] font-mono bg-cyan-900/20 text-cyan-950 px-2 py-0.5 rounded border border-cyan-900/30 font-bold uppercase">
-                          {t('🚫 Irrefletível', '🚫 Unreflectable')}
-                        </span>
-                      )}
                     </div>
                   )}
 
@@ -20903,6 +21164,11 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
                     </div>
                   )}
 
+                  {inspectedSkill.skill.desc?.trim() && (
+                    <p className="text-[10px] leading-tight text-slate-900 font-semibold">
+                      {localizeContentText(inspectedSkill.skill.desc, undefined, language)}
+                    </p>
+                  )}
                   {renderSkillCustomEffects(inspectedSkill.skill)}
                 </div>
               </div>
@@ -21081,12 +21347,16 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
 
             {/* Profile Info details (Foreground z-10 above banner) */}
             <div className="mv-profile-info relative z-10 flex-1 text-right">
-              <p className="text-xs font-mono text-red-400 font-black uppercase tracking-wider mb-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+              <p className="battle-profile-title-normal text-xs font-mono text-red-400 font-black uppercase tracking-wider mb-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
                 {opponentTitleDisplay}
               </p>
+              <span className={`battle-title-badge title-theme-preview ${opponentTitleTheme} max-w-[120px] truncate px-2 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider battle-profile-title-chip`}>
+                {opponentTitleDisplay}
+              </span>
               <h4 className="text-base font-black tracking-tight text-white uppercase truncate flex items-center justify-end gap-1.5 font-display group-hover:text-red-400 transition-colors drop-shadow-[0_1.5px_3px_rgba(0,0,0,0.9)]">
                 {onlineParams?.isOnline ? onlineParams.opponentProfile.name : 'I.A. Kakashi'}
               </h4>
+              {renderInlineRankBadge(opponentCurrentRank, 'text-red-300')}
               <div className="flex items-center justify-end gap-2 mt-0.5 flex-wrap">
                 <span className="w-1 h-1 bg-slate-500 rounded-full" />
                 <span className="battle-profile-chakra text-[10px] font-mono font-bold text-red-300 bg-red-950/90 border border-red-500/60 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-md">
