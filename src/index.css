@@ -7952,6 +7952,10 @@ e-squad-name {
   cursor: default;
 }
 
+.character-select-mobile-topbar-bg {
+  display: none;
+}
+
 @media (max-width: 640px) {
   .character-select-roster {
     padding-inline: 1.25rem;
@@ -11298,5 +11302,23 @@ e-squad-name {
   .lobby-footer .lobby-footer-icon-stretch,
   .lobby-footer .lobby-nav-item .lobby-footer-icon {
     animation: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .battle-player-card-mr > .mv-combatant-panel {
+    position: relative;
+  }
+
+  .battle-player-card-mr > .mv-combatant-panel > [data-combatant-target] {
+    padding-bottom: 4.75rem;
+  }
+
+  .battle-player-card-mr > .mv-combatant-panel > .mv-character-skills {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    left: 0.75rem;
+    margin: 0;
   }
 }
