@@ -42,7 +42,7 @@ const testProfileBanners = [{
   imageUrl: 'data:image/webp;base64,profile-banner',
 }];
 
-test('reward roulette pool includes coins, collectible voices, character skins, and cards', () => {
+test('reward roulette pool includes coins, character skins, and cards but omits disabled voices', () => {
   const pool = buildRewardRoulettePool([
     {
       id: 'kakashi',
@@ -52,7 +52,7 @@ test('reward roulette pool includes coins, collectible voices, character skins, 
   ], testCards, testProfileBanners);
 
   assert.ok(pool.some(prize => prize.kind === 'ryos' && prize.amount === 10));
-  assert.ok(pool.some(prize => prize.kind === 'voice' && prize.name === 'Kakashi' && prize.rarity === 'lendaria'));
+  assert.equal(pool.some(prize => prize.kind === 'voice'), false);
   assert.ok(pool.some(prize => prize.id === 'ryos-300-legendary' && prize.rarity === 'lendaria'));
   assert.ok(pool.some(prize => prize.kind === 'skin' && prize.rarity === 'mitica'));
   assert.ok(pool.some(prize => prize.kind === 'card' && prize.cardId === 'naruto-base'));

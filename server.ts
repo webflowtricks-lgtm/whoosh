@@ -66,6 +66,7 @@ import {
   REWARD_ROULETTE_MAX_SPINS,
   type RewardRouletteDraw,
 } from "./src/lib/rewardRoulette";
+import { selectTutorialRewardCardIds } from "./src/lib/tutorialRewards";
 import { DEFAULT_CUSTOM_BANNERS, type CustomBannerItem } from "./src/lib/bannerStorage";
 import type { NinjaCard, NinjaEvent, Quest, QuestMaintenanceMail, QuestReward } from "./src/types";
 import type { RecurringQuestSettings } from "./src/types";
@@ -1008,7 +1009,29 @@ async function startServer() {
       users[userIdx].equippedBannerPositionY = equippedBannerPositionY;
     }
     if (Array.isArray(req.body.collectedCardIds)) users[userIdx].collectedCardIds = req.body.collectedCardIds;
-    if (req.body.tutorialRewardClaimed === true) users[userIdx].tutorialRewardClaimed = true;
+    if (req.body.tutorialRewardClaimed === true && users[userIdx].tutorialRewardClaimed !== true) {
+      const configuredCards = readJSON<NinjaCard[]>(CARDS_FILE, []);
+      const cards = configuredCards.length > 0 ? configuredCards : buildDefaultCards();
+      const randomValues = randomBytes(8);
+      let rewardCardIds: [string, string];
+      try {
+        rewardCardIds = selectTutorialRewardCardIds(cards, [
+          randomValues.readUInt32BE(0) / 0x1_0000_0000,
+          randomValues.readUInt32BE(4) / 0x1_0000_0000,
+        ]);
+      } catch (error) {
+        return res.status(503).json({
+          error: error instanceof Error ? error.message : "Não foi possível sortear os cards do tutorial.",
+        });
+      }
+
+      const collectedCardIds = Array.isArray(users[userIdx].collectedCardIds)
+        ? users[userIdx].collectedCardIds.filter((id: unknown): id is string => typeof id === "string")
+        : [];
+      users[userIdx].collectedCardIds = [...collectedCardIds, ...rewardCardIds];
+      users[userIdx].tutorialRewardCardIds = rewardCardIds;
+      users[userIdx].tutorialRewardClaimed = true;
+    }
     if (req.body.characterSelectSkinGuideSeen === true) users[userIdx].characterSelectSkinGuideSeen = true;
 
     if (!persistAccountUsers(users)) {

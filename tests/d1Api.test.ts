@@ -6,6 +6,7 @@ import {
   getCurrentRecurringQuests,
   getDefaultRecurringQuestSettings,
 } from '../src/lib/recurringQuests';
+import { buildDefaultCards } from '../src/lib/cardStorage';
 import { UCHIHA_EVENT, UCHIHA_EVENT_ID } from '../src/lib/uchihaEvent';
 import {
   awardD1MatchRewards,
@@ -1734,19 +1735,21 @@ test('rejects client-owned progression writes while persisting cosmetic profile 
     wins: 100,
     gems: 999999,
     collectedCardIds: ['forged-card'],
+    tutorialRewardCardIds: ['forged-mythic', 'forged-legendary'],
     village: 'takumi',
     villageChangeCount: 999,
     rewardRouletteHistory: [{ id: 'forged-history-entry' }],
   }, headers), env);
   assert.equal(progressionUpdate?.status, 200);
   assert.deepEqual((await responseBody(progressionUpdate!)).ignoredFields, [
-    'xp', 'wins', 'gems', 'collectedCardIds', 'village', 'villageChangeCount', 'rewardRouletteHistory',
+    'xp', 'wins', 'gems', 'collectedCardIds', 'tutorialRewardCardIds', 'village', 'villageChangeCount', 'rewardRouletteHistory',
   ]);
   const progressedProfile = JSON.parse(String(env.DB.accounts.get('profile_user')?.profile_json));
   assert.equal(progressedProfile.xp, undefined);
   assert.equal(progressedProfile.wins, undefined);
   assert.equal(progressedProfile.gems, undefined);
   assert.equal(progressedProfile.collectedCardIds, undefined);
+  assert.equal(progressedProfile.tutorialRewardCardIds, undefined);
   assert.equal(progressedProfile.village, undefined);
   assert.equal(progressedProfile.villageChangeCount, undefined);
   assert.equal(progressedProfile.rewardRouletteHistory, undefined);
@@ -1811,7 +1814,24 @@ test('rejects client-owned progression writes while persisting cosmetic profile 
     tutorialRewardClaimed: true,
   }, headers), env);
   assert.equal(tutorialRewardClaim?.status, 200);
-  assert.equal(JSON.parse(String(env.DB.accounts.get('profile_user')?.profile_json)).tutorialRewardClaimed, true);
+  const claimedProfile = JSON.parse(String(env.DB.accounts.get('profile_user')?.profile_json));
+  assert.equal(claimedProfile.tutorialRewardClaimed, true);
+  const rewardCardIds = claimedProfile.tutorialRewardCardIds as string[];
+  assert.equal(rewardCardIds.length, 2);
+  assert.deepEqual(
+    rewardCardIds.map(id => buildDefaultCards().find(card => card.id === id)?.rarity),
+    ['secreto', 'lendario'],
+  );
+  assert.deepEqual(claimedProfile.collectedCardIds, rewardCardIds);
+  assert.equal(env.DB.profileUpdateCount, 2);
+
+  const repeatedTutorialRewardClaim = await handleD1Request(request('/api/user/profile', 'PUT', {
+    username: 'profile_user',
+    tutorialRewardClaimed: true,
+  }, headers), env);
+  assert.equal(repeatedTutorialRewardClaim?.status, 200);
+  const repeatedClaimBody = await responseBody(repeatedTutorialRewardClaim!);
+  assert.deepEqual((repeatedClaimBody.user as Row).tutorialRewardCardIds, rewardCardIds);
   assert.equal(env.DB.profileUpdateCount, 2);
 
   await handleD1Request(request('/api/user/profile', 'PUT', {

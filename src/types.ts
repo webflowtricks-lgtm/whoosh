@@ -1252,6 +1252,7 @@ export interface UserProfile {
   claimedEventRewardIds?: string[];
   collectedCardIds?: string[];
   tutorialRewardClaimed?: boolean;
+  tutorialRewardCardIds?: string[];
   characterSelectSkinGuideSeen?: boolean;
   questMaintenanceInbox?: QuestMaintenanceMail[];
 }

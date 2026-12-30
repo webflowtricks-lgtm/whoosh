@@ -5,6 +5,7 @@ import type { CustomBannerItem } from '../lib/bannerStorage';
 import { fetchCustomBannersFromServer } from '../lib/bannerStorage';
 import {
   buildRewardRoulettePool,
+  KAKASHI_VOICE_ENABLED,
   REWARD_ROULETTE_LEGENDARY_INTERVAL,
   REWARD_ROULETTE_LEGENDARY_SKIN_ID,
   REWARD_ROULETTE_COST,
@@ -182,11 +183,12 @@ export default function RewardRoulettePage({
         'epica', 'rara', 'comum', 'rara', 'comum', 'epica', 'comum',
       ] as const)[index];
       const guaranteedLegendary = index === 6
+        && KAKASHI_VOICE_ENABLED
         ? remaining.find(prize => prize.kind === 'voice' && prize.rarity === 'lendaria' && !used.has(prize.id))
         : index === 11
           ? remaining.find(prize => prize.id === 'ryos-300-legendary' && !used.has(prize.id))
           : undefined;
-      const preferred = index === 6
+      const preferred = index === 6 && KAKASHI_VOICE_ENABLED
         ? remaining.find(prize => prize.kind === 'voice' && !used.has(prize.id))
         : undefined;
       const candidate = (index === 0
@@ -398,6 +400,7 @@ export default function RewardRoulettePage({
   };
 
   const playKakashiVoice = () => {
+    if (!KAKASHI_VOICE_ENABLED) return;
     const audio = new Audio('/static/audio/kakashi/kakashi_jutsucopiado.mp3');
     void audio.play().catch(error => {
       console.warn('Não foi possível reproduzir a prévia da voz do Kakashi:', error);
@@ -463,7 +466,7 @@ export default function RewardRoulettePage({
         {prize.kind === 'skin' && prize.characterName && (
           <span className="roulette-prize-subtitle">{prize.characterName}</span>
         )}
-        {prize.kind === 'voice' && (
+        {KAKASHI_VOICE_ENABLED && prize.kind === 'voice' && (
           <button
             type="button"
             className="roulette-voice-preview"
@@ -793,7 +796,7 @@ export default function RewardRoulettePage({
             <h2 id="reward-roulette-result-title">{currentDraw.prize.name}</h2>
             {currentDraw.prize.characterName && <p>{currentDraw.prize.characterName}</p>}
             {currentDraw.duplicate && <p>{t('Recompensa repetida convertida em Ryos.', 'Duplicate reward converted to Ryos.')}</p>}
-            {currentDraw.prize.kind === 'voice' && (
+            {KAKASHI_VOICE_ENABLED && currentDraw.prize.kind === 'voice' && (
               <button type="button" className="reward-roulette-play-voice" onClick={playKakashiVoice}>
                 <Volume2 aria-hidden="true" />{t('Ouvir voz', 'Play voice')}
               </button>

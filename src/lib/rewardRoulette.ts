@@ -22,6 +22,7 @@ export const REWARD_ROULETTE_MAX_SPINS = 10;
 export const REWARD_ROULETTE_LEGENDARY_INTERVAL = 10;
 export const REWARD_ROULETTE_HISTORY_LIMIT = 100;
 export const REWARD_ROULETTE_LEGENDARY_SKIN_ID = 'young-obito-skin-test-legendary';
+export const KAKASHI_VOICE_ENABLED = false;
 
 const RARITY_CHANCES: Record<RewardRouletteRarity, number> = {
   comum: 60,
@@ -59,14 +60,17 @@ export function buildRewardRoulettePool(
     { id: 'ryos-200', kind: 'ryos', rarity: 'epica', name: '200 Ryos', amount: 200 },
     { id: 'ryos-350', kind: 'ryos', rarity: 'epica', name: '350 Ryos', amount: 350 },
     { id: 'ryos-300-legendary', kind: 'ryos', rarity: 'lendaria', name: '300 Ryos', amount: 300 },
-    {
+  ];
+
+  if (KAKASHI_VOICE_ENABLED) {
+    prizes.push({
       id: 'voice-kakashi-copy',
       kind: 'voice',
       rarity: 'lendaria',
       name: 'Kakashi',
       voiceId: 'kakashi-jutsucopiado',
-    },
-  ];
+    });
+  }
 
   const profileBanner = profileBanners.find(banner =>
     typeof banner.id === 'string' && banner.id.length > 0 &&

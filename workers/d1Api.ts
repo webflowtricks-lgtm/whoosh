@@ -54,6 +54,7 @@ import {
   REWARD_ROULETTE_COST,
   REWARD_ROULETTE_MAX_SPINS,
 } from '../src/lib/rewardRoulette';
+import { selectTutorialRewardCardIds } from '../src/lib/tutorialRewards';
 import { DEFAULT_CUSTOM_BANNERS, type CustomBannerItem } from '../src/lib/bannerStorage';
 import type { Character, NinjaCard, NinjaEvent, Quest, QuestMaintenanceMail, QuestReward, RecurringQuestSettings } from '../src/types';
 import { isVillageId } from '../src/lib/villages';
@@ -116,6 +117,7 @@ const EQUIPPED_SKIN_MAP_FIELDS = new Set([
 ]);
 const SERVER_OWNED_PROFILE_FIELDS = new Set([
   'xp', 'rank', 'wins', 'losses', 'ryos', 'gems', 'collectedCardIds', 'village', 'villageChangeCount',
+  'tutorialRewardCardIds',
   'unlockedVoiceIds', 'rewardRouletteSpinCount', 'rewardRouletteHistory',
   'completedQuestIds', 'questProgress', 'questRewardSnapshots', 'questMaintenanceInbox',
   'questAiBattleIds', 'claimedRecurringChestIds', 'eventProgress', 'eventRewardClaims', 'claimedEventRewardIds',
@@ -696,6 +698,23 @@ async function profileRoute(request: Request, env: D1Env, pathname: string): Pro
   const profile = JSON.parse(row.profile_json) as Record<string, unknown>;
   const ignoredFields: string[] = [];
   let changed = false;
+  const isTutorialRewardClaim = body?.tutorialRewardClaimed === true && profile.tutorialRewardClaimed !== true;
+  let tutorialRewardCardIds: [string, string] | null = null;
+  if (isTutorialRewardClaim) {
+    const configuredCards = await readConfig(env.DB, 'cards');
+    const cards = (configuredCards || []).filter(isRouletteCard);
+    const rewardCatalog = cards.length > 0 ? cards : buildDefaultCards();
+    const randomValues = new Uint32Array(2);
+    crypto.getRandomValues(randomValues);
+    try {
+      tutorialRewardCardIds = selectTutorialRewardCardIds(rewardCatalog, [
+        randomValues[0] / 0x1_0000_0000,
+        randomValues[1] / 0x1_0000_0000,
+      ]);
+    } catch (cause) {
+      return error(503, cause instanceof Error ? cause.message : 'Não foi possível sortear os cards do tutorial.');
+    }
+  }
   for (const [key, value] of Object.entries(body || {})) {
     if (SERVER_OWNED_PROFILE_FIELDS.has(key)) {
       ignoredFields.push(key);
@@ -712,7 +731,15 @@ async function profileRoute(request: Request, env: D1Env, pathname: string): Pro
       }
     } else if (key === 'tutorialRewardClaimed') {
       if (value === true && profile[key] !== true) {
+        if (!tutorialRewardCardIds) {
+          return error(503, 'Não foi possível preparar os cards da recompensa do tutorial.');
+        }
         profile[key] = true;
+        profile.tutorialRewardCardIds = tutorialRewardCardIds;
+        const collectedCardIds = Array.isArray(profile.collectedCardIds)
+          ? profile.collectedCardIds.filter((id): id is string => typeof id === 'string')
+          : [];
+        profile.collectedCardIds = [...collectedCardIds, ...tutorialRewardCardIds];
         changed = true;
       }
     } else if (key === 'characterSelectSkinGuideSeen') {
@@ -750,9 +777,25 @@ async function profileRoute(request: Request, env: D1Env, pathname: string): Pro
     }
   }
   if (changed) {
-    await env.DB.prepare(
-      'UPDATE accounts SET profile_json = ?, updated_at = CURRENT_TIMESTAMP WHERE username = ?',
-    ).bind(JSON.stringify(profile), username).run();
+    const update = await env.DB.prepare(`
+      UPDATE accounts SET profile_json = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE username = ?${isTutorialRewardClaim ? ' AND profile_json = ?' : ''}
+    `).bind(
+      JSON.stringify(profile),
+      username,
+      ...(isTutorialRewardClaim ? [row.profile_json] : []),
+    ).run();
+    if (isTutorialRewardClaim && update.meta?.changes !== 1) {
+      const latestRow = await env.DB.prepare(
+        'SELECT username, profile_json FROM accounts WHERE username = ?',
+      ).bind(username).first<Pick<AccountRow, 'username' | 'profile_json'>>();
+      if (!latestRow) return error(404, 'Usuário não encontrado.');
+      const latestProfile = JSON.parse(latestRow.profile_json) as Record<string, unknown>;
+      if (latestProfile.tutorialRewardClaimed !== true || !Array.isArray(latestProfile.tutorialRewardCardIds)) {
+        return error(409, 'O perfil mudou durante a recompensa. Tente novamente.');
+      }
+      return json({ success: true, user: { ...latestProfile, username: latestRow.username } });
+    }
   }
   return json({
     success: true,

@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react';
-import { GameScreen, Character, UserProfile, Quest } from './types';
+import { GameScreen, Character, NinjaCard, UserProfile, Quest } from './types';
 import { safeFetchJson } from './lib/api';
 import { matchFetch } from './lib/matchFetch';
 import { autoEquipNewlyUnlockedCharacterSkins, GLOBAL_REQUIRED_CHARACTER_SKINS } from './lib/skinFragments';
@@ -101,7 +101,7 @@ const FIRST_BATTLE_TUTORIAL: Record<number, { target: string | null; instruction
   37: { target: null, instruction: 'Escolha como pagar o custo das habilidades e finalize o turno para concluir o tutorial.', allowClicksWithin: '[data-rand-modal]', topAligned: true },
   38: { target: null, instruction: 'Todos os personagens são liberados gratuitamente. Aqui, o que conta é a sua estratégia.', centered: true, continueTo: 39 },
   39: { target: null, instruction: 'Naruto Arena Mobile é free-to-play: gastar dinheiro não dá vantagem nas batalhas.', centered: true, continueTo: 40 },
-  40: { target: null, instruction: 'Se estiver gostando, apoiar o projeto ajuda no desenvolvimento. Obrigado por jogar!', centered: true, complete: true },
+  40: { target: null, instruction: 'Tutorial concluído! Obrigado por jogar!', centered: true, complete: true },
 };
 
 const getInitialTutorialStep = (): number | null => {
@@ -340,31 +340,47 @@ export default function App() {
     image: string;
     characterName: string;
   }>>([]);
+  const [tutorialRewardCards, setTutorialRewardCards] = useState<NinjaCard[]>([]);
+  const [tutorialRewardCardsLoadError, setTutorialRewardCardsLoadError] = useState(false);
   const tutorialActive = tutorialStep !== null;
 
   useEffect(() => {
     if (tutorialCompletionStage !== 'reward') {
       setTutorialRewardSkins([]);
+      setTutorialRewardCards([]);
+      setTutorialRewardCardsLoadError(false);
       return;
     }
 
     let cancelled = false;
-    void import('./lib/characterStorage').then(({ getCharacters }) => {
+    void Promise.all([
+      import('./lib/characterStorage'),
+      import('./lib/cardStorage'),
+    ]).then(async ([characterStorage, cardStorage]) => {
       const skins = (['naruto', 'sasuke', 'sakura'] as const).map(characterId => {
         const skinId = GLOBAL_REQUIRED_CHARACTER_SKINS[characterId];
-        const character = getCharacters().find(candidate => candidate.id === characterId);
+        const character = characterStorage.getCharacters().find(candidate => candidate.id === characterId);
         const skin = character?.skins?.find(candidate => candidate.id === skinId);
         return skin ? { characterName: character.name, ...skin } : null;
       }).filter((skin): skin is NonNullable<typeof skin> => skin !== null);
-      if (!cancelled) setTutorialRewardSkins(skins);
+      const cards = await cardStorage.fetchCardsFromServer();
+      const rewardCardIds = user?.tutorialRewardCardIds ?? [];
+      const rewardCards = rewardCardIds.map(id => cards.find(card => card.id === id));
+      const missingRewardCard = rewardCards.some(card => card === undefined);
+      if (!cancelled) {
+        setTutorialRewardSkins(skins);
+        setTutorialRewardCards(rewardCards.filter((card): card is NinjaCard => card !== undefined));
+        setTutorialRewardCardsLoadError(missingRewardCard);
+      }
     }).catch(error => {
       console.error('Failed to load tutorial reward skins:', error);
+      if (!cancelled) setTutorialRewardCardsLoadError(true);
     });
 
     return () => {
       cancelled = true;
     };
-  }, [tutorialCompletionStage]);
+  }, [tutorialCompletionStage, user?.tutorialRewardCardIds]);
 
   useEffect(() => {
     if (tutorialCompletionStage !== 'congrats') return;
@@ -1154,11 +1170,14 @@ export default function App() {
         }),
       });
       const result = await response.json() as { success?: boolean; error?: string; user?: UserProfile };
-      if (!response.ok || !result.success) {
+      if (!response.ok || !result.success || !result.user) {
         throw new Error(result.error || `Não foi possível registrar a recompensa (HTTP ${response.status}).`);
       }
+      if (!Array.isArray(result.user.tutorialRewardCardIds) || result.user.tutorialRewardCardIds.length !== 2) {
+        throw new Error('O servidor não confirmou os dois cards da recompensa. Tente novamente.');
+      }
 
-      const updatedUser = { ...user, tutorialRewardClaimed: true };
+      const updatedUser = { ...user, ...result.user, tutorialRewardClaimed: true };
       setUser(updatedUser);
       try {
         localStorage.setItem('naruto_user_profile', JSON.stringify(updatedUser));
@@ -1772,7 +1791,9 @@ export default function App() {
       {tutorialStep !== null && sessionStatus === 'active' && FIRST_BATTLE_TUTORIAL[tutorialStep] && (
         <FirstBattleTutorial
           targetSelector={FIRST_BATTLE_TUTORIAL[tutorialStep].target}
-          instruction={FIRST_BATTLE_TUTORIAL[tutorialStep].instruction}
+          instruction={tutorialStep === 40
+            ? t('Tutorial concluído! Obrigado por jogar!', 'Tutorial complete! Thanks for playing!')
+            : FIRST_BATTLE_TUTORIAL[tutorialStep].instruction}
           allowTargetClick={FIRST_BATTLE_TUTORIAL[tutorialStep].allowTargetClick}
           allowClicksWithin={FIRST_BATTLE_TUTORIAL[tutorialStep].allowClicksWithin}
           centered={FIRST_BATTLE_TUTORIAL[tutorialStep].centered}
@@ -1830,9 +1851,9 @@ export default function App() {
                     Parabéns por completar o tutorial!
                   </h2>
                   <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-lg">
-                    Obrigado por se juntar à versão beta do <span className="font-black text-orange-300 drop-shadow-[0_0_10px_rgba(251,146,60,0.5)]">Naruto Arena Mobile</span>!
-                    Estamos construindo este projeto com carinho. Tenha paciência com as novidades e, se puder,
-                    <span className="font-black text-amber-300"> apoie o projeto</span> durante essa jornada.
+                    {t('Obrigado por se juntar à versão beta do', 'Thank you for joining the beta of')}{' '}
+                    <span className="font-black text-orange-300 drop-shadow-[0_0_10px_rgba(251,146,60,0.5)]">Naruto Arena Mobile</span>
+                    {t('! Esperamos que aproveite sua jornada no jogo.', '! We hope you enjoy your journey in the game.')}
                   </p>
                   {tutorialRewardError && (
                     <p role="alert" className="mt-4 rounded-xl border border-red-400/40 bg-red-950/60 px-4 py-2 text-sm text-red-200">
@@ -1867,9 +1888,13 @@ export default function App() {
                       className="h-14 w-14 object-contain"
                     />
                   </div>
-                  <p className="text-xs font-black uppercase tracking-[0.3em] text-amber-300">Recompensa do tutorial</p>
+                  <p className="text-xs font-black uppercase tracking-[0.3em] text-amber-300">
+                    {t('Recompensa do tutorial', 'Tutorial reward')}
+                  </p>
                   <h2 id="tutorial-completion-title" className="mt-2 text-3xl font-black text-amber-100 sm:text-5xl">
-                    Três skins para sua coleção!
+                    {tutorialRewardCards.length > 0 || (user?.tutorialRewardCardIds?.length ?? 0) > 0
+                      ? t('Skins e Ninja Cards para sua coleção!', 'Skins and Ninja Cards for your collection!')
+                      : t('Três skins para sua coleção!', 'Three skins for your collection!')}
                   </h2>
                   <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-4">
                     {tutorialRewardSkins.map((skin, index) => (
@@ -1900,8 +1925,60 @@ export default function App() {
                   </div>
                   {tutorialRewardSkins.length !== 3 && (
                     <p role="alert" className="mt-4 text-sm text-red-200">
-                      Algumas imagens de recompensa ainda não foram carregadas. Atualize o catálogo e tente novamente.
+                      {t(
+                        'Algumas imagens de recompensa ainda não foram carregadas. Atualize o catálogo e tente novamente.',
+                        'Some reward images have not loaded. Refresh the catalog and try again.',
+                      )}
                     </p>
+                  )}
+                  {(user?.tutorialRewardCardIds?.length ?? 0) > 0 && (
+                    <section className="mx-auto mt-7 max-w-2xl" aria-label={t('Cards recebidos', 'Cards received')}>
+                      <h3 className="mb-3 text-sm font-black uppercase tracking-[0.18em] text-amber-200 sm:text-base">
+                        {t('Bônus: 1 carta Mítica e 1 Lendária aleatórias', 'Bonus: 1 random Mythic and 1 Legendary card')}
+                      </h3>
+                      {tutorialRewardCards.length > 0 ? (
+                        <div className="grid grid-cols-2 gap-3 sm:gap-5">
+                          {tutorialRewardCards.map(card => {
+                            const isMythic = card.rarity === 'secreto';
+                            const rarityLabel = isMythic
+                              ? t('Mítico', 'Mythic')
+                              : t('Lendário', 'Legendary');
+                            const rarityClasses = isMythic
+                              ? { border: 'border-red-500', text: 'text-red-400', shadow: 'shadow-red-500/40' }
+                              : { border: 'border-amber-400', text: 'text-amber-300', shadow: 'shadow-amber-400/30' };
+                            const imageUrl = card.imageUrl ||
+                              `https://raw.githubusercontent.com/naruto-unison/naruto-unison/master/static/img/ninja/${card.slug}/icon.jpg`;
+                            return (
+                              <article
+                                key={card.id}
+                                className={`overflow-hidden rounded-2xl border-2 ${rarityClasses.border} bg-slate-950/85 shadow-xl ${rarityClasses.shadow}`}
+                              >
+                                <img
+                                  src={imageUrl}
+                                  alt={card.characterName}
+                                  className="aspect-[3/4] w-full object-cover"
+                                />
+                                <div className="p-3">
+                                  <p className="truncate text-sm font-black text-white sm:text-base">{card.characterName}</p>
+                                  <p className={`mt-1 text-xs font-black uppercase tracking-wider ${rarityClasses.text}`}>
+                                    {rarityLabel}
+                                  </p>
+                                </div>
+                              </article>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-amber-100/80">
+                          {tutorialRewardCardsLoadError
+                            ? t(
+                              'As cartas foram adicionadas à coleção, mas as imagens não carregaram.',
+                              'The cards were added to your collection, but their images did not load.',
+                            )
+                            : t('Carregando cards...', 'Loading cards...')}
+                        </p>
+                      )}
+                    </section>
                   )}
                   <button
                     type="button"

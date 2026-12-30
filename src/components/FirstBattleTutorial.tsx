@@ -101,9 +101,9 @@ export default function FirstBattleTutorial({
     ? targetBounds.top + targetBounds.height / 2 > window.innerHeight * 0.55
     : false;
   const highlightedInstruction = instruction
-    .split(/(Naruto Arena Mobile|gratuitamente|free-to-play|estratégia|apoiar o projeto|Tai \(verde\)|Nin \(azul\)|Gen \(branco\)|Kekkei Genkai \(vermelho\)|Uzumaki Barrage|Healing Technique|Shadow Clones|Sharingan|Rasengan|Chidori|\bNaruto\b|\bSasuke\b|\bSakura\b|\bcurar\b|\bcura\b)/gi)
+    .split(/(Naruto Arena Mobile|gratuitamente|free-to-play|estratégia|Tai \(verde\)|Nin \(azul\)|Gen \(branco\)|Kekkei Genkai \(vermelho\)|Uzumaki Barrage|Healing Technique|Shadow Clones|Sharingan|Rasengan|Chidori|\bNaruto\b|\bSasuke\b|\bSakura\b|\bcurar\b|\bcura\b)/gi)
     .map((part, index) => {
-      if (/^(Naruto Arena Mobile|apoiar o projeto)$/i.test(part)) {
+      if (/^Naruto Arena Mobile$/i.test(part)) {
         return <span key={index} className="font-black text-orange-300">{part}</span>;
       }
       if (/^gratuitamente$/i.test(part)) {

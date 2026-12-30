@@ -414,9 +414,19 @@
       "oboro-base",
       "shino-aburame-(s)-base",
       "neji-base",
-      "deidara-(s)-base"
+      "deidara-(s)-base",
+      "chojuro-(s)-base",
+      "curse-mark-sasuke-(s)-base",
+      "sage-mode-naruto-(s)-base",
+      "kakashi-lenda-de-konoha",
+      "oboro-base",
+      "tenten-base",
+      "sasori-(r)-base",
+      "zaku-abumi-base",
+      "tobirama-senju-(r)-base",
+      "asura-path-pain-(s)-base"
     ],
-    "ryos": 59169,
+    "ryos": 58943,
     "gems": 30000,
     "village": "konoha",
     "villageChangeCount": 1,
@@ -1069,7 +1079,9 @@
       "51f5b5db-5a83-4d24-9c30-633601e01105",
       "72a937ec-9e4a-472e-8c6d-b50d7bb9c387",
       "5e72034c-06dd-4dae-8de6-bf90e2a2834a",
-      "1798584544164-n82eq3pkfhh"
+      "1798584544164-n82eq3pkfhh",
+      "1798587826410-alofcblaqse",
+      "1798588416713-o5svqsxyb8d"
     ],
     "questMaintenanceInbox": [
       {
@@ -1159,7 +1171,7 @@
         "uchiha-itachi-skills": 0,
         "uchiha-sasuke-damage": 0,
         "uchiha-itachi-damage": 40,
-        "uchiha-sasuke-team-damage": 1300
+        "uchiha-sasuke-team-damage": 1410
       }
     },
     "skinFragments": {
@@ -1391,6 +1403,175 @@
       "kakashi-jutsucopiado"
     ],
     "rewardRouletteHistory": [
+      {
+        "id": "8628a1737d8264859a8d2097127a9108-1",
+        "createdAt": "2026-12-29T23:51:41.099Z",
+        "draw": {
+          "prize": {
+            "id": "card-curse-mark-sasuke-(s)-base",
+            "kind": "card",
+            "rarity": "comum",
+            "name": "Curse Mark Sasuke (S)",
+            "cardId": "curse-mark-sasuke-(s)-base",
+            "characterName": "Curse Mark Sasuke (S)"
+          },
+          "duplicate": true,
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 3
+        }
+      },
+      {
+        "id": "8628a1737d8264859a8d2097127a9108-2",
+        "createdAt": "2026-12-29T23:51:41.099Z",
+        "draw": {
+          "prize": {
+            "id": "card-sage-mode-naruto-(s)-base",
+            "kind": "card",
+            "rarity": "comum",
+            "name": "Sage Mode Naruto (S)",
+            "cardId": "sage-mode-naruto-(s)-base",
+            "characterName": "Sage Mode Naruto (S)"
+          },
+          "duplicate": true,
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 2
+        }
+      },
+      {
+        "id": "8628a1737d8264859a8d2097127a9108-3",
+        "createdAt": "2026-12-29T23:51:41.099Z",
+        "draw": {
+          "prize": {
+            "id": "duplicate-skin-ryos",
+            "kind": "ryos",
+            "rarity": "comum",
+            "name": "25 Ryos",
+            "amount": 25
+          },
+          "duplicate": true,
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 1
+        }
+      },
+      {
+        "id": "8628a1737d8264859a8d2097127a9108-4",
+        "createdAt": "2026-12-29T23:51:41.099Z",
+        "draw": {
+          "prize": {
+            "id": "card-kakashi-lenda-de-konoha",
+            "kind": "card",
+            "rarity": "lendaria",
+            "name": "Kakashi Hatake",
+            "cardId": "kakashi-lenda-de-konoha",
+            "characterName": "Kakashi Hatake"
+          },
+          "duplicate": true,
+          "guaranteedLegendary": true,
+          "spinsUntilLegendary": 10
+        }
+      },
+      {
+        "id": "8628a1737d8264859a8d2097127a9108-5",
+        "createdAt": "2026-12-29T23:51:41.099Z",
+        "draw": {
+          "prize": {
+            "id": "card-oboro-base",
+            "kind": "card",
+            "rarity": "comum",
+            "name": "Oboro",
+            "cardId": "oboro-base",
+            "characterName": "Oboro"
+          },
+          "duplicate": true,
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 9
+        }
+      },
+      {
+        "id": "8628a1737d8264859a8d2097127a9108-6",
+        "createdAt": "2026-12-29T23:51:41.099Z",
+        "draw": {
+          "prize": {
+            "id": "card-tenten-base",
+            "kind": "card",
+            "rarity": "rara",
+            "name": "Tenten",
+            "cardId": "tenten-base",
+            "characterName": "Tenten"
+          },
+          "duplicate": true,
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 8
+        }
+      },
+      {
+        "id": "8628a1737d8264859a8d2097127a9108-7",
+        "createdAt": "2026-12-29T23:51:41.099Z",
+        "draw": {
+          "prize": {
+            "id": "card-sasori-(r)-base",
+            "kind": "card",
+            "rarity": "comum",
+            "name": "Sasori (R)",
+            "cardId": "sasori-(r)-base",
+            "characterName": "Sasori (R)"
+          },
+          "duplicate": true,
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 7
+        }
+      },
+      {
+        "id": "8628a1737d8264859a8d2097127a9108-8",
+        "createdAt": "2026-12-29T23:51:41.099Z",
+        "draw": {
+          "prize": {
+            "id": "card-zaku-abumi-base",
+            "kind": "card",
+            "rarity": "comum",
+            "name": "Zaku Abumi",
+            "cardId": "zaku-abumi-base",
+            "characterName": "Zaku Abumi"
+          },
+          "duplicate": true,
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 6
+        }
+      },
+      {
+        "id": "8628a1737d8264859a8d2097127a9108-9",
+        "createdAt": "2026-12-29T23:51:41.099Z",
+        "draw": {
+          "prize": {
+            "id": "card-tobirama-senju-(r)-base",
+            "kind": "card",
+            "rarity": "comum",
+            "name": "Tobirama Senju (R)",
+            "cardId": "tobirama-senju-(r)-base",
+            "characterName": "Tobirama Senju (R)"
+          },
+          "duplicate": true,
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 5
+        }
+      },
+      {
+        "id": "8628a1737d8264859a8d2097127a9108-10",
+        "createdAt": "2026-12-29T23:51:41.099Z",
+        "draw": {
+          "prize": {
+            "id": "card-asura-path-pain-(s)-base",
+            "kind": "card",
+            "rarity": "comum",
+            "name": "Asura Path Pain (S)",
+            "cardId": "asura-path-pain-(s)-base",
+            "characterName": "Asura Path Pain (S)"
+          },
+          "duplicate": true,
+          "guaranteedLegendary": false,
+          "spinsUntilLegendary": 4
+        }
+      },
       {
         "id": "c6c90c4db807d4b0d12c8aecd74f88d5-1",
         "createdAt": "2026-11-16T05:01:01.720Z",
@@ -6445,5 +6626,167 @@
     "equippedShopSkins": {},
     "equippedSkillSkins": {},
     "characterSelectSkinGuideSeen": true
+  },
+  {
+    "username": "5jsjsj",
+    "password": "5",
+    "name": "5",
+    "photoUrl": "https://raw.githubusercontent.com/naruto-unison/naruto-unison/master/static/img/ninja/naruto-uzumaki/icon.jpg",
+    "createdAt": "2026-12-29T22:59:47.202Z",
+    "village": "konoha",
+    "villageChangeCount": 0,
+    "ryos": 1500,
+    "tutorialRewardClaimed": true
+  },
+  {
+    "username": "zuza",
+    "password": "zuza",
+    "name": "Zuza",
+    "photoUrl": "https://raw.githubusercontent.com/naruto-unison/naruto-unison/master/static/img/ninja/naruto-uzumaki/icon.jpg",
+    "createdAt": "2026-12-30T00:02:45.582Z",
+    "ryos": 100000,
+    "gems": 100000,
+    "unlockedSkins": [
+      "naruto-skin-1470",
+      "sasuke-skin-3412",
+      "sakura-skin-5341",
+      "kiba-skin-3925",
+      "shino-skin-7092",
+      "hinata-skin-7140",
+      "neji-skin-7741",
+      "rock-lee-skin-2500",
+      "tenten-skin-2701",
+      "shikamaru-skin-2116",
+      "choji-skin-2349",
+      "ino-skin-9093",
+      "young-yahiko-skin-5614",
+      "young-nagato-skin-1996",
+      "young-konan-skin-6069",
+      "young-kakashi-skin-7637",
+      "young-obito-skin-3620",
+      "young-rin-skin-6269",
+      "hyuga-hanabi-skin-7517",
+      "iruka-umino-skin-3773",
+      "mizuki-skin-2941",
+      "demon-brothers-skin-8949",
+      "waraji-zori-skin-0749",
+      "haku-skin-8341",
+      "zabuza-skin-1588",
+      "oboro-skin-3301",
+      "mubi-skin-4157",
+      "kagari-skin-8085",
+      "gaara-skin-9533",
+      "kankuro-skin-6142",
+      "temari-skin-9739",
+      "dosu-kinuta-skin-5399",
+      "zaku-abumi-skin-9741",
+      "kin-tsuchi-skin-8507",
+      "shigure-skin-1491",
+      "shiore-skin-0995",
+      "young-karin-skin-5746",
+      "first-stage-cursed-eal-sasuke-skin-6692",
+      "anko-mitarashi-skin-3723",
+      "yoroi-akado-skin-8083",
+      "misumi-tsurugi-skin-6547",
+      "spy-kabuto-skin-6643",
+      "hayate-gekko-skin-9083",
+      "baki-skin-4675",
+      "ebisu-skin-4611",
+      "shiranui-genma-skin-6251",
+      "shikaku-nara-skin-6299",
+      "akimichi-choza-skin-7883",
+      "yamanaka-inoichi-skin-6683",
+      "anbu-kakashi-skin-7908",
+      "anbu-itachi-skin-1196",
+      "anbu-yugao-skin-8651",
+      "anbu-kinoe-skin-9691",
+      "shukaku-gaara-skin-5731",
+      "edo-tensei-senju-hashirama-skin-7339",
+      "edo-tensei-senju-tobirama-skin-0003",
+      "yondaime-minato-skin-7925",
+      "sarutobi-hiruzen-skin-7799",
+      "masked-man-skin-1179",
+      "retired-hiruzen-skin-0123",
+      "uchiha-fugaku-skin-1675",
+      "kushina-uzumaki-skin-1971",
+      "kakashi-skin-7571",
+      "maito-gai-skin-8980",
+      "yuhi-kurenai-skin-4292",
+      "asuma-sarutobi-skin-5043",
+      "itachi-skin-6093",
+      "hoshigaki-kisame-skin-9204",
+      "shizune-skin-5916"
+    ],
+    "equippedCharacterSkins": {
+      "naruto": "naruto-skin-1470",
+      "sasuke": "sasuke-skin-3412",
+      "sakura": "sakura-skin-5341",
+      "kiba": "kiba-skin-3925",
+      "shino": "shino-skin-7092",
+      "hinata": "hinata-skin-7140",
+      "neji": "neji-skin-7741",
+      "rock-lee": "rock-lee-skin-2500",
+      "tenten": "tenten-skin-2701",
+      "shikamaru": "shikamaru-skin-2116",
+      "choji": "choji-skin-2349",
+      "ino": "ino-skin-9093",
+      "young-yahiko": "young-yahiko-skin-5614",
+      "young-nagato": "young-nagato-skin-1996",
+      "young-konan": "young-konan-skin-6069",
+      "young-kakashi": "young-kakashi-skin-7637",
+      "young-obito": "young-obito-skin-3620",
+      "young-rin": "young-rin-skin-6269",
+      "hyuga-hanabi": "hyuga-hanabi-skin-7517",
+      "iruka-umino": "iruka-umino-skin-3773",
+      "mizuki": "mizuki-skin-2941",
+      "demon-brothers": "demon-brothers-skin-8949",
+      "waraji-zori": "waraji-zori-skin-0749",
+      "haku": "haku-skin-8341",
+      "zabuza": "zabuza-skin-1588",
+      "oboro": "oboro-skin-3301",
+      "mubi": "mubi-skin-4157",
+      "kagari": "kagari-skin-8085",
+      "gaara": "gaara-skin-9533",
+      "kankuro": "kankuro-skin-6142",
+      "temari": "temari-skin-9739",
+      "dosu-kinuta": "dosu-kinuta-skin-5399",
+      "zaku-abumi": "zaku-abumi-skin-9741",
+      "kin-tsuchi": "kin-tsuchi-skin-8507",
+      "shigure": "shigure-skin-1491",
+      "shiore": "shiore-skin-0995",
+      "young-karin": "young-karin-skin-5746",
+      "first-stage-cursed-eal-sasuke": "first-stage-cursed-eal-sasuke-skin-6692",
+      "anko-mitarashi": "anko-mitarashi-skin-3723",
+      "yoroi-akado": "yoroi-akado-skin-8083",
+      "misumi-tsurugi": "misumi-tsurugi-skin-6547",
+      "spy-kabuto": "spy-kabuto-skin-6643",
+      "hayate-gekko": "hayate-gekko-skin-9083",
+      "baki": "baki-skin-4675",
+      "ebisu": "ebisu-skin-4611",
+      "shiranui-genma": "shiranui-genma-skin-6251",
+      "shikaku-nara": "shikaku-nara-skin-6299",
+      "akimichi-choza": "akimichi-choza-skin-7883",
+      "yamanaka-inoichi": "yamanaka-inoichi-skin-6683",
+      "anbu-kakashi": "anbu-kakashi-skin-7908",
+      "anbu-itachi": "anbu-itachi-skin-1196",
+      "anbu-yugao": "anbu-yugao-skin-8651",
+      "anbu-kinoe": "anbu-kinoe-skin-9691",
+      "shukaku-gaara": "shukaku-gaara-skin-5731",
+      "edo-tensei-senju-hashirama": "edo-tensei-senju-hashirama-skin-7339",
+      "edo-tensei-senju-tobirama": "edo-tensei-senju-tobirama-skin-0003",
+      "yondaime-minato": "yondaime-minato-skin-7925",
+      "sarutobi-hiruzen": "sarutobi-hiruzen-skin-7799",
+      "masked-man": "masked-man-skin-1179",
+      "retired-hiruzen": "retired-hiruzen-skin-0123",
+      "uchiha-fugaku": "uchiha-fugaku-skin-1675",
+      "kushina-uzumaki": "kushina-uzumaki-skin-1971",
+      "kakashi": "kakashi-skin-7571",
+      "maito-gai": "maito-gai-skin-8980",
+      "yuhi-kurenai": "yuhi-kurenai-skin-4292",
+      "asuma-sarutobi": "asuma-sarutobi-skin-5043",
+      "itachi": "itachi-skin-6093",
+      "hoshigaki-kisame": "hoshigaki-kisame-skin-9204",
+      "shizune": "shizune-skin-5916"
+    }
   }
 ]

@@ -26,6 +26,7 @@ import { playGlobalSound } from '../lib/soundUtils';
 import { matchFetch } from '../lib/matchFetch';
 import { firstSlotForTurn } from '../lib/matchProtocol';
 import { getCurrentVillageId } from '../lib/villages';
+import { KAKASHI_VOICE_ENABLED } from '../lib/rewardRoulette';
 import type { QuestBattleStats } from '../lib/questProgress';
 import { GLOBAL_REQUIRED_CHARACTER_SKINS } from '../lib/skinFragments';
 import {
@@ -3587,7 +3588,7 @@ function hydrateCombatants(combatants: CombatCharacter[], restoreUserSkins = fal
 
   // Audio utility helper (compartilhado globalmente, mp3 com throttling contra sons duplos)
   const playCustomSound = (soundName: string) => {
-    if (isMuted) return;
+    if (isMuted || (!KAKASHI_VOICE_ENABLED && soundName === 'kakashi/kakashi_jutsucopiado')) return;
     playGlobalSound(soundName, 0.4);
   };
 
