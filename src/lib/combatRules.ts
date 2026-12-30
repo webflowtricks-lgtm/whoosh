@@ -1,5 +1,15 @@
 import type { ActiveEffect, CombatCharacter, Skill } from '../types';
 
+export function isEffectTickingOnCasterTurn(
+  effect: ActiveEffect,
+  targetId: string,
+  targetSide: 'player' | 'enemy',
+  casterTurnSide: 'player' | 'enemy',
+): boolean {
+  const effectCasterSide = effect.casterId === targetId ? targetSide : effect.casterSide;
+  return effectCasterSide === casterTurnSide;
+}
+
 export function isOffensiveSkill(skill: Skill | null): boolean {
   if (!skill) return false;
   const target = skill.targetType || 'Enemy';

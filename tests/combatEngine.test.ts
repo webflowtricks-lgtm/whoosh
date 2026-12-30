@@ -756,6 +756,51 @@ test('Chakra Leech deals configured affliction damage and reports stolen chakra'
   ), 'the authoritative result publishes a chakra-steal notification event');
 });
 
+test('Dead Demon Consuming Seal applies configured affliction to both target and caster each turn', () => {
+  const hiruzen = character('Sarutobi Hiruzen');
+  hiruzen.skills = [{
+    name: 'Dead Demon Consuming Seal',
+    desc: '',
+    icon: '',
+    cost: [],
+    cooldown: 0,
+    currentCooldown: 0,
+    targetType: 'Enemy',
+    classes: ['Affliction'],
+    afflictionVal: 40,
+    afflictionDuration: 99999,
+    afflictionTarget: 'Both',
+    afflictionSelfVal: 20,
+  }];
+  const state = createState({ playerCharacter: hiruzen });
+  state.enemy[0].health = 200;
+  state.enemy[0].maxHealth = 200;
+
+  const result = resolveCombatIntent(state, {
+    side: 'player',
+    sourceId: 'player-0',
+    skillIndex: 0,
+    targetId: 'enemy-0',
+  });
+
+  assert.equal(result.status, 'applied');
+  if (result.status !== 'applied') return;
+  assert.equal(result.state.player[0].health, 80, 'the caster takes the configured 20 first hit');
+  assert.equal(result.state.enemy[0].health, 160, 'the target takes the configured 40 first hit');
+  assert.equal(result.state.player[0].activeEffects.find(effect => effect.type === 'affliction')?.value, 20);
+  assert.equal(result.state.enemy[0].activeEffects.find(effect => effect.type === 'affliction')?.value, 40);
+
+  result.state.turn = 2;
+  tickAuthoritativeCombatEffects(result.state, 'player');
+  assert.equal(result.state.player[0].health, 60, 'the caster keeps taking 20 per turn');
+  assert.equal(result.state.enemy[0].health, 120, 'the target keeps taking 40 per turn');
+
+  result.state.turn = 3;
+  tickAuthoritativeCombatEffects(result.state, 'player');
+  assert.equal(result.state.player[0].health, 40);
+  assert.equal(result.state.enemy[0].health, 80);
+});
+
 test('refuses to partially apply a skill with multiple damage channels', () => {
   const state = createState({ playerCharacter: character('Tenten') });
   const { intent: action } = intent('Jidanda', state);

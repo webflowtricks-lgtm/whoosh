@@ -13,6 +13,7 @@ import {
   hasImmortalEffect,
   hasNegateFriendlyEffects,
   hasTotalInvulnerability,
+  isEffectTickingOnCasterTurn,
   isInvulnerableToFriendlyEffects,
   isSkillBlockedByDelayedUnlock,
   isSkillBlockedByStun,
@@ -755,10 +756,14 @@ function applyConfiguredEffects(
     duration: number,
     value?: number,
     extra: Partial<CombatCharacter['activeEffects'][number]> = {},
+    selfValue?: number,
   ) => {
     if (duration <= 0) return;
     for (const target of effectTargets(targetSelector, source, selected, allies, enemies, everyone, skill)) {
       if (target.isDead) continue;
+      const effectValue = targetSelector === 'Both' && target.id === source.id && selfValue !== undefined
+        ? selfValue
+        : value;
       if (type === 'stun' && checkCombatantInvulnerable(target, 'stun', source)) continue;
       const effectiveDuration = (skill.stackDurationRules || []).find(rule =>
         target.activeEffects.some(effect =>
@@ -778,14 +783,14 @@ function applyConfiguredEffects(
       );
       if (current) {
         current.duration = Math.max(current.duration, effectiveDuration);
-        current.value = value ?? current.value;
+        current.value = effectValue ?? current.value;
         Object.assign(current, extra);
       } else {
         target.activeEffects.push({
           name: skill.name,
           type,
           duration: effectiveDuration,
-          value,
+          value: effectValue,
           icon: skill.icon,
           casterId: source.id,
           casterSide: side,
@@ -886,7 +891,8 @@ function applyConfiguredEffects(
       ? (afflictionDuration === 99999 ? 99999 : afflictionDuration - 1)
       : afflictionDuration;
   addEffect(skill.afflictionTarget || 'Target', 'affliction', remainingAfflictionDuration,
-    skill.afflictionVal, { damageType: 'affliction', delayTurns: skill.afflictionDelay });
+    skill.afflictionVal, { damageType: 'affliction', delayTurns: skill.afflictionDelay },
+    skill.afflictionSelfVal);
   addEffect(skill.damageToShieldTarget || 'Self', 'damage_to_shield',
     skill.damageToShieldDuration || 0, undefined, {
       shieldDurationTurns: skill.damageToShieldShieldTurns,
@@ -1927,16 +1933,23 @@ export function resolveCombatIntent(
     );
     for (const afflictionTarget of afflictionTargets) {
       if (afflictionTarget.isDead) continue;
+      const targetAfflictionDamage = configuredSkill.afflictionTarget === 'Both' &&
+        afflictionTarget.id === nextSource.id &&
+        !(configuredSkill.afflictionInstant && configuredSkill.afflictionInstant > 0) &&
+        configuredSkill.afflictionSelfVal !== undefined
+        ? configuredSkill.afflictionSelfVal
+        : afflictionDamage;
+      if (targetAfflictionDamage <= 0) continue;
       events.push(...applyDamage(afflictionTarget, {
         ...configuredSkill,
-        damage: afflictionDamage,
+        damage: targetAfflictionDamage,
         directDamage: 0,
       }, nextState.turn, nextSource));
       if (!configuredSkill.invisible && !(configuredSkill.invisibleDuration || 0)) {
         events.push({
           type: 'combat-text',
           targetId: afflictionTarget.id,
-          text: `AFLIÇÃO (-${afflictionDamage} HP)`,
+          text: `AFLIÇÃO (-${targetAfflictionDamage} HP)`,
           floatingType: 'effect',
         });
       }
@@ -2410,8 +2423,10 @@ export function tickAuthoritativeCombatEffects(
   const combatants = [...state.player, ...state.enemy];
   for (const target of combatants) {
     if (target.isDead) continue;
+    const targetSide = state.player.some(combatant => combatant.id === target.id) ? 'player' : 'enemy';
     for (const effect of [...target.activeEffects]) {
-      if (effect.casterSide !== casterSide || effect.castTurn === state.turn) continue;
+      if (!isEffectTickingOnCasterTurn(effect, target.id, targetSide, casterSide) ||
+        effect.castTurn === state.turn) continue;
       if (effect.delayTurns && effect.delayTurns > 0) {
         effect.delayTurns -= 1;
         continue;

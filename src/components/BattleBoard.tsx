@@ -36,6 +36,7 @@ import {
   hasImmortalEffect,
   hasNegateFriendlyEffects,
   hasTotalInvulnerability,
+  isEffectTickingOnCasterTurn,
   isOffensiveSkill,
   isSkillBlockedByDelayedUnlock,
   isSkillBlockedByStun,
@@ -2258,6 +2259,37 @@ export default function BattleBoard({
       'gi'
     );
   }, [skillOwnerMap]);
+
+  const renderSkillReferenceText = (text: string, currentSkill?: Skill): React.ReactNode[] => {
+    if (!skillReferencePattern) return [text];
+    const currentSkillNames = currentSkill
+      ? new Set([
+          currentSkill.name,
+          translateSkillName(currentSkill.name, 'pt'),
+          translateSkillName(currentSkill.name, 'en'),
+        ].map(name => name.toLowerCase()))
+      : new Set<string>();
+    const matches = Array.from(text.matchAll(skillReferencePattern), match => ({
+      start: (match.index ?? 0) + (match[1]?.length ?? 0),
+      value: match[2] || '',
+    })).filter(match => !currentSkillNames.has(match.value.toLowerCase()));
+    const nodes: React.ReactNode[] = [];
+    let cursor = 0;
+
+    matches.forEach((match, index) => {
+      if (match.start < cursor) return;
+      if (match.start > cursor) nodes.push(text.slice(cursor, match.start));
+      nodes.push(
+        <span key={`skill-reference-${index}`} className="battle-skill-reference text-slate-900 font-extrabold">
+          {match.value}
+        </span>
+      );
+      cursor = match.start + match.value.length;
+    });
+
+    if (cursor < text.length) nodes.push(text.slice(cursor));
+    return nodes;
+  };
 
   useEffect(() => {
     if (isQuestModalOpen) {
@@ -12251,8 +12283,14 @@ splashOnlyTargets = splashPool.filter(c =>
       });
 
       // 💜 Aflição do MESMO lado (aplicada quando o CONJURADOR passa o turno)
+      const casterTurnSide = casterIsPlayer ? 'player' : 'enemy';
       const activeAfflictionEffects = c.activeEffects.filter(e =>
-        e.type === 'affliction' && e.casterSide === (casterIsPlayer ? 'player' : 'enemy')
+        e.type === 'affliction' && isEffectTickingOnCasterTurn(
+          e,
+          c.id,
+          updatedPlayer.some(player => player.id === c.id) ? 'player' : 'enemy',
+          casterTurnSide,
+        )
       );
       activeAfflictionEffects.forEach(aff => {
         // Não aplicar o tick no MESMO turno em que a aflição foi lançada:
@@ -18166,29 +18204,6 @@ if (skill.redirectOffensiveToCaster) {
       translateSkillName(skill.name, 'pt'),
       translateSkillName(skill.name, 'en'),
     ].map(name => name.toLowerCase()));
-    const renderSkillReferenceText = (text: string): React.ReactNode[] => {
-      if (!skillReferencePattern) return [text];
-      const matches = Array.from(text.matchAll(skillReferencePattern), match => ({
-        start: (match.index ?? 0) + (match[1]?.length ?? 0),
-        value: match[2] || '',
-      })).filter(match => !currentSkillNames.has(match.value.toLowerCase()));
-      const nodes: React.ReactNode[] = [];
-      let cursor = 0;
-
-      matches.forEach((match, index) => {
-        if (match.start < cursor) return;
-        if (match.start > cursor) nodes.push(text.slice(cursor, match.start));
-        nodes.push(
-          <span key={`skill-label-${index}`} className="battle-skill-reference text-slate-900 font-extrabold">
-            {match.value}
-          </span>
-        );
-        cursor = match.start + match.value.length;
-      });
-
-      if (cursor < text.length) nodes.push(text.slice(cursor));
-      return nodes;
-    };
 
     const fmtDur = (d?: number) => (d && d >= 99999 ? 'Infinito' : `${d || 1} ${(d || 1) === 1 ? 'Turno' : 'Turnos'}`);
     const renderSkillEffectValue = (value: string, titleColor: string, effectLabel: string) => {
@@ -18198,13 +18213,13 @@ if (skill.redirectOffensiveToCaster) {
       let nodeIndex = 0;
       const effectLabelLower = effectLabel.toLowerCase();
       const emphasisPatterns = [
-        'imune|immune|invulner[aá]vel|invulnerable',
+        'atingir\\s+inimigos\\s+invulner[aá]veis|target\\s+and\\s+hit\\s+invulnerable\\s+enemies',
+        'imune|immune|invulner[aá]ve(?:l|is)|invulnerable|invulnerabilidade\\s+total|total\\s+invulnerability|invulnerabilidade(?:s)?|invulnerability',
         'efeitos\\s+ocultos|hidden\\s+effects',
         'ignor(?:a|am|ado|ada|ados|adas|ando|ar)|ignore(?:s|d|ing)?',
         'remov(?:e|es)\\s+(?:escudos?|shields?)',
         'aumenta\\s+o\\s+custo|increases?\\s+(?:the\\s+)?cost',
         'mata\\s+instantaneamente|instantly\\s+kills?|kills?\\s+instantly',
-        'invulnerabilidade\\s+total|total\\s+invulnerability',
         'dren(?:a|am|ado|ada|ados|adas|ando|ar)|drain(?:s|ed|ing)?',
         'incapaz\\s+de\\s+reduzir\\s+dano|cannot\\s+reduce\\s+damage',
         'incapaz|cannot',
@@ -19434,6 +19449,8 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
               ? 'text-red-700 font-extrabold'
               : compact && eff.label === 'Atordoar (Stun)'
                 ? 'text-violet-700 font-extrabold'
+                : compact && (eff.label === 'Cura' || eff.label === 'Cura Contínua')
+                  ? 'text-emerald-700 font-extrabold'
                 : eff.color;
 
             return (
@@ -19445,9 +19462,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
               >
                 <div className="flex items-center justify-between">
                   <span className={`${titleColor} text-[10px]`}>
-                    {compact
-                      ? localizeContentText(eff.label, undefined, language)
-                      : renderSkillReferenceText(localizeContentText(eff.label, undefined, language))}
+                    {localizeContentText(eff.label, undefined, language)}
                   </span>
                 </div>
                 <p className="text-slate-900 font-semibold text-[10px] leading-tight">
@@ -20050,7 +20065,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
                         type="button"
                         data-combatant-target={combatant.id}
                           data-tutorial-target={tutorialMode ? `battle-player-${combatant.character.id}` : undefined}
-                          disabled={combatant.isDead && !isSkillTargetable(combatant, false)}
+                          disabled={combatant.isDead && !!selectedSkill && !isSkillTargetable(combatant, false)}
                         aria-label={`Ver habilidades de ${combatant.character.name}`}
                         aria-expanded={skillsModalCharacterId === combatant.id}
                         onClick={() => handleCombatantCardClick(combatant.id, false)}
@@ -20129,7 +20144,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
                       combatant.isDead
                         ? (combatant.isDead && isMyTurn && isReviveSelectionActive()
                           ? 'opacity-80 cursor-pointer shadow-lg shadow-emerald-500/30 ring-2 ring-emerald-500/40 hover:ring-emerald-400/80 animate-pulse'
-                          : 'opacity-40 pointer-events-none')
+                          : 'opacity-40')
                         : !isMyTurn
                         ? 'opacity-50'
                         : selectedSkill && selectedSkill.charId !== combatant.id
@@ -20384,7 +20399,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
                   </div>
 
                   {/* Character Skills list */}
-                  {!combatant.isDead && (() => {
+                  {(() => {
                     const skillsPerPage = 4;
                     const skillsPage = combatantSkillPages[combatant.id] || 0;
                     const totalSkillPages = Math.ceil(combatant.character.skills.length / skillsPerPage);
@@ -21166,7 +21181,10 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
 
                   {inspectedSkill.skill.desc?.trim() && (
                     <p className="text-[10px] leading-tight text-slate-900 font-semibold">
-                      {localizeContentText(inspectedSkill.skill.desc, undefined, language)}
+                      {renderSkillReferenceText(
+                        localizeContentText(inspectedSkill.skill.desc, undefined, language),
+                        inspectedSkill.skill
+                      )}
                     </p>
                   )}
                   {renderSkillCustomEffects(inspectedSkill.skill)}
@@ -21395,7 +21413,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
                       combatant.isDead
                         ? (isReviveSelectionActive()
                           ? 'opacity-80 cursor-pointer shadow-lg shadow-emerald-500/30 ring-2 ring-emerald-500/40 hover:ring-emerald-400/80 animate-pulse'
-                          : 'opacity-40 pointer-events-none')
+                          : 'opacity-40')
                         : selectedSkill && selectedSkill.charId !== combatant.id
                         ? 'cursor-pointer'
                         : ''
@@ -21486,14 +21504,14 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
                         <button
                           type="button"
                           data-combatant-target={combatant.id}
-                          disabled={combatant.isDead}
+                          disabled={combatant.isDead && !!selectedSkill && !isSkillTargetable(combatant, true)}
                           aria-label={`Ver habilidades de ${combatant.character.name}`}
                           aria-expanded={skillsModalCharacterId === combatant.id}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleCombatantCardClick(combatant.id, true);
                           }}
-                          className={`mv-enemy-portrait-trigger w-16 h-16 rounded-lg overflow-hidden border flex-shrink-0 relative transition-all ${
+                          className={`mv-enemy-portrait-trigger pointer-events-auto w-16 h-16 rounded-lg overflow-hidden border flex-shrink-0 relative transition-all ${
                           isInvul ? 'border-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.8)] bg-slate-950' : 'border-slate-800 bg-slate-950'
                         }`}
                         >
@@ -21659,7 +21677,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
                     )}
 
                   {/* Character Skills list (as previews for tactical depth) */}
-                  {!combatant.isDead && (() => {
+                  {(() => {
                     const skillsPerPage = 4;
                     const skillsPage = combatantSkillPages[combatant.id] || 0;
                     const totalSkillPages = Math.ceil(combatant.character.skills.length / skillsPerPage);

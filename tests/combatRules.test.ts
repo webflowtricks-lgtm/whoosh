@@ -4,6 +4,7 @@ import type { ActiveEffect, Character, CombatCharacter, Skill } from '../src/typ
 import {
   checkCombatantInvulnerable,
   hasTotalInvulnerability,
+  isEffectTickingOnCasterTurn,
   isOffensiveSkill,
   isSkillBlockedByDelayedUnlock,
   isSkillBlockedByStun,
@@ -96,6 +97,24 @@ test('expires stuns when their caster passes, not when the affected side passes'
     ],
   );
   assert.equal(stunned.activeEffects.length, 5, 'the source combatant remains unchanged');
+});
+
+test('ticks a self-targeted continuous effect on its owner side', () => {
+  const selfAffliction = effect({
+    type: 'affliction',
+    casterId: 'player-0',
+    casterSide: 'enemy',
+  });
+  assert.equal(isEffectTickingOnCasterTurn(selfAffliction, 'player-0', 'player', 'player'), true);
+  assert.equal(isEffectTickingOnCasterTurn(selfAffliction, 'player-0', 'player', 'enemy'), false);
+
+  const targetAffliction = effect({
+    type: 'affliction',
+    casterId: 'player-0',
+    casterSide: 'player',
+  });
+  assert.equal(isEffectTickingOnCasterTurn(targetAffliction, 'enemy-0', 'enemy', 'player'), true);
+  assert.equal(isEffectTickingOnCasterTurn(targetAffliction, 'enemy-0', 'enemy', 'enemy'), false);
 });
 
 test('blocks delayed skills only during their locked phase', () => {
