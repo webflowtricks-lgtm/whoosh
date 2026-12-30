@@ -1409,6 +1409,99 @@ interface GameOverOverlayProps {
   playScrollSound?: () => void;
 }
 
+interface KillCinematicEvent {
+  id: number;
+  killer: CombatCharacter;
+  victim: CombatCharacter;
+  skillName?: string;
+}
+
+function KillCinematicOverlay({
+  event,
+  onComplete,
+}: {
+  event: KillCinematicEvent;
+  onComplete: (id: number) => void;
+}) {
+  const { t, language } = useLanguage();
+  const killerName = localizeContentText(event.killer.character.name, event.killer.character.nameEn, language);
+  const victimName = localizeContentText(event.victim.character.name, event.victim.character.nameEn, language);
+  const skillName = event.skillName ? translateSkillName(event.skillName, language) : '';
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: [0, 1, 1, 0] }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 2.35, times: [0, 0.08, 0.82, 1], ease: 'easeInOut' }}
+      onAnimationComplete={() => onComplete(event.id)}
+      className="battle-kill-cinematic fixed inset-0 z-[10001] flex items-center justify-center overflow-hidden px-3 pointer-events-none"
+      aria-live="polite"
+    >
+      <div className="battle-kill-cinematic__slash" />
+      <div className="battle-kill-cinematic__ring" />
+      <div className="relative z-10 flex w-full max-w-5xl flex-col items-center">
+        <div className="flex w-full items-center justify-center gap-2 sm:gap-8">
+          <motion.div
+            initial={{ opacity: 0, x: -90, scale: 0.72 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            transition={{ duration: 0.55, delay: 0.08, type: 'spring', stiffness: 160, damping: 16 }}
+            className="battle-kill-cinematic__fighter flex min-w-0 flex-col items-center"
+          >
+            <img
+              src={event.killer.character.portrait}
+              alt={killerName}
+              className="battle-kill-cinematic__killer-portrait h-28 w-28 rounded-full object-cover sm:h-56 sm:w-56"
+            />
+            <span className="mt-2 text-[9px] font-black uppercase tracking-[0.24em] text-amber-200 sm:text-xs">
+              {t('GOLPE FINAL', 'FINAL STRIKE')}
+            </span>
+            <span className="mt-1 max-w-[34vw] truncate text-center text-xs font-black text-white sm:max-w-none sm:text-2xl">
+              {killerName}
+            </span>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, scale: 2.2, rotate: -14 }}
+            animate={{ opacity: 1, scale: 1, rotate: -5 }}
+            transition={{ duration: 0.35, delay: 0.28, type: 'spring', stiffness: 260, damping: 14 }}
+            className="battle-kill-cinematic__impact shrink-0"
+            aria-hidden="true"
+          >
+            K.O.
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, x: 90, scale: 0.7 }}
+            animate={{ opacity: [0, 0.9, 0.52], x: 0, scale: 1 }}
+            transition={{ duration: 0.7, delay: 0.1, ease: 'easeOut' }}
+            className="battle-kill-cinematic__victim flex min-w-0 flex-col items-center"
+          >
+            <img
+              src={event.victim.character.portrait}
+              alt={victimName}
+              className="h-20 w-20 rounded-full object-cover sm:h-36 sm:w-36"
+            />
+            <span className="mt-2 max-w-[30vw] truncate text-center text-[10px] font-bold text-slate-300 sm:max-w-none sm:text-lg">
+              {victimName}
+            </span>
+          </motion.div>
+        </div>
+        {skillName && (
+          <motion.p
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.48 }}
+            className="mt-4 max-w-full truncate text-center text-[10px] font-bold uppercase tracking-[0.2em] text-white/75 sm:mt-6 sm:text-sm"
+          >
+            {skillName}
+          </motion.p>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
 function GameOverOverlay({
   gameOver,
   playerCombatants,
@@ -1494,7 +1587,7 @@ function GameOverOverlay({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
       className="fixed inset-0 z-[10000] w-full h-screen h-[100dvh] flex items-center justify-center p-3 sm:p-4 select-none overflow-hidden bg-cover bg-center bg-no-repeat bg-fixed"
-      style={{ backgroundImage: "url('/static/img/bg/bg-battle.webp')" }}
+      style={{ backgroundImage: "url('/static/img/bg/forest.webp')" }}
     >
       {/* Background Dark/Atmospheric Tint Overlay (Defeat Only - Victory keeps background 100% original & clear) */}
       {!isVictory && (
@@ -2857,6 +2950,8 @@ const chakraTradeTypes: Array<{ type: keyof ChakraPool; label: string }> = [
 
   // Victory/Defeat Game Over State
   const [gameOver, setGameOver] = useState<'victory' | 'defeat' | null>(null);
+  const [killCinematic, setKillCinematic] = useState<KillCinematicEvent | null>(null);
+  const killCinematicSequenceRef = useRef(0);
   const [surrenderReason, setSurrenderReason] = useState<string | null>(null);
   const sessionRevocationReportedRef = useRef(false);
   const reportedOnlineResultsRef = useRef<Set<string>>(new Set());
@@ -3195,6 +3290,7 @@ function hydrateCombatants(combatants: CombatCharacter[], restoreUserSkins = fal
       setCuedActions([]);
       setSelectedSkill(null);
       setGameOver(null);
+      setKillCinematic(null);
 
       // Restaura o estado de processamento/passes do turno: evita que as ações
       // do oponente sejam re-executadas (2x) ou que o turno avance sozinho após reconexão.
@@ -3242,6 +3338,7 @@ function hydrateCombatants(combatants: CombatCharacter[], restoreUserSkins = fal
     setCuedActions([]);
     setSelectedSkill(null);
     setGameOver(null);
+    setKillCinematic(null);
     // 🔒 Limpa as chaves de finalização por-turno ao (re)iniciar a batalha, senão um
     // novo combate (turno volta a 1) ficaria travado pelo histórico do combate anterior.
     finalizedKeysRef.current.clear();
@@ -5107,6 +5204,7 @@ const handleTradeChakra = () => {
   const executeSideActions = (sideActions: CuedAction[], isPlayerSide: boolean, customRandAllocation?: ChakraPool): boolean => {
     if (onlineParams?.isOnline) seedGameRng(onlineParams.seed, turn); // v29: same seed → same random results on both clients
     const newLogs: CombatLog[] = [];
+    const killCinematicEvents: Array<{ killer: CombatCharacter; victim: CombatCharacter; skillName?: string }> = [];
     const srcPlayer = playerRef.current.length ? playerRef.current : playerCombatants;
     const srcEnemy = enemyRef.current.length ? enemyRef.current : enemyCombatants;
     const updatedPlayer = srcPlayer.map(c => ({ ...c, lastTurnStatus: null }));
@@ -5289,6 +5387,7 @@ const handleTradeChakra = () => {
 
       const source = sourceList.find(c => c.id === action.sourceId);
       if (!source || source.isDead) return;
+      const aliveCombatantsAtActionStart = new Set(allCombatants.filter(c => !c.isDead).map(c => c.id));
 
       const rawSkill = source.character.skills[action.skillIndex];
       if (rawSkill.invisible || (rawSkill.invisibleDuration ?? 0) > 0) {
@@ -11122,6 +11221,11 @@ splashOnlyTargets = splashPool.filter(c =>
           addFloatingText(c.id, 'DERROTADO', 'damage');
         }
       });
+      allCombatants.forEach(victim => {
+        if (victim.id !== source.id && aliveCombatantsAtActionStart.has(victim.id) && victim.isDead) {
+          killCinematicEvents.push({ killer: source, victim, skillName: skillIsInvisible ? undefined : skill.name });
+        }
+      });
     });
 
     markPendingHiddenActionLogs();
@@ -11175,6 +11279,13 @@ splashOnlyTargets = splashPool.filter(c =>
     // Process revivals IMMEDIATELY after deaths during actions:
     // se um personagem com stack de ressurreição morreu agora, ele revive antes do game over
     processDeathEvents([...updatedPlayer, ...updatedEnemy], newLogs);
+    const finalKill = [...killCinematicEvents].reverse().find(event => event.victim.isDead);
+    if (finalKill) {
+      setKillCinematic({
+        ...finalKill,
+        id: ++killCinematicSequenceRef.current,
+      });
+    }
     setLogs(prev => [...prev, ...newLogs]);
 
     // Check game over
@@ -18267,13 +18378,36 @@ if (skill.redirectOffensiveToCaster) {
         gen: 'text-slate-700',
         blood: 'text-red-700',
         rand: 'text-slate-700',
+        taijutsu: 'text-green-700',
+        ninjutsu: 'text-blue-700',
+        genjutsu: 'text-slate-700',
+        'kekkei genkai': 'text-red-700',
+        random: 'text-slate-700',
+        aleatório: 'text-slate-700',
       };
+      const isConditionalSkillEffect = /^(?:novo cooldown|novo custo|new cooldown|new cost)$/.test(effectLabelLower);
 
       const isTargetChange = effectLabelLower.includes('novo alvo') ||
         effectLabelLower.includes('mudança de alvo') ||
         effectLabelLower.includes('target change') ||
         effectLabelLower.includes('new target');
       const appendHighlightedTerms = (text: string): void => {
+        if (isConditionalSkillEffect) {
+          const conditionalSkillMatch = /(?:quando|when)\s+(.+?)\s+(?:estiver ativo|is active)/i.exec(text);
+          if (conditionalSkillMatch) {
+            const skillName = conditionalSkillMatch[1];
+            const skillStart = (conditionalSkillMatch.index ?? 0) + conditionalSkillMatch[0].indexOf(skillName);
+            appendHighlightedTerms(text.slice(0, skillStart));
+            nodes.push(
+              <span key={`conditional-skill-${nodeIndex++}`} className="battle-skill-reference text-slate-900 font-extrabold">
+                {skillName}
+              </span>
+            );
+            appendHighlightedTerms(text.slice(skillStart + skillName.length));
+            return;
+          }
+        }
+
         if (isTargetChange) {
           const bracketTargetMatch = /(?:Altera o alvo para|Changes? (?:the )?target to)\s+\[([^\]]+)\]/i.exec(text);
           const inlineTargetMatch = /(?:o alvo vira|(?:the )?target becomes)\s+(.+?)\s*$/i.exec(text);
@@ -18349,14 +18483,14 @@ if (skill.redirectOffensiveToCaster) {
       };
 
       const appendCostTypes = (text: string) => {
-        const costTypePattern = /\b(Tai|Nin|Gen|Blood|Rand)\b/gi;
+        const costTypePattern = /\b(Tai|Nin|Gen|Blood|Rand|Taijutsu|Ninjutsu|Genjutsu|Kekkei Genkai|Random|Aleatório)\b/gi;
         let cursor = 0;
         let match: RegExpExecArray | null;
 
         while ((match = costTypePattern.exec(text)) !== null) {
           if (match.index > cursor) nodes.push(text.slice(cursor, match.index));
           nodes.push(
-            <span key={`cost-${nodeIndex++}`} className={`battle-skill-cost-type ${chakraCostColorClasses[match[0].toLowerCase()]}`}>
+            <span key={`cost-${nodeIndex++}`} className={`battle-skill-cost-type ${chakraCostColorClasses[match[0].toLowerCase()]} font-extrabold`}>
               {match[0]}
             </span>
           );
@@ -18986,7 +19120,12 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
       skill.costRules.forEach(rule => {
         if (!rule.activeSkillName) return;
         if (rule.overrideCost !== undefined) {
-          const costStr = rule.overrideCost.length > 0 ? rule.overrideCost.join(', ') : 'GRÁTIS (0 Custo)';
+          const chakraLabels: Record<string, string> = language === 'en'
+            ? { Tai: 'Taijutsu', Nin: 'Ninjutsu', Gen: 'Genjutsu', Blood: 'Kekkei Genkai', Rand: 'Random' }
+            : { Tai: 'Taijutsu', Nin: 'Ninjutsu', Gen: 'Genjutsu', Blood: 'Kekkei Genkai', Rand: 'Aleatório' };
+          const costStr = rule.overrideCost.length > 0
+            ? rule.overrideCost.map(chakra => chakraLabels[chakra] || chakra).join(', ')
+            : 'GRÁTIS (0 Custo)';
           effects.push({
             label: 'Novo Custo',
             value: `Custo alterado para [${costStr}] quando ${rule.activeSkillName} estiver ativo`,
@@ -19596,12 +19735,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
           </button>
         </div>
       )}
-     <div
-  className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat"
-  style={{
-    backgroundImage: "url('/static/img/bg/bg-battle.webp')",
-  }}
-/>
+     <div className="battle-arena-background fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat" />
 
       {/* ⚠️ TEMPORÁRIO: atalho para o painel de controle (admin) — REMOVER no lançamento */}
       {onOpenAdmin && (
@@ -20932,7 +21066,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
               <div className="flex flex-col items-center justify-center gap-1.5 pb-1">
                 <div className="flex items-center gap-1.5">
                  
-                  <h2 className="text-lg sm:text-xl font-black tracking-wider text-[#823500] font-brush drop-shadow-[0_1px_1px_rgba(255,255,255,0.6)] uppercase">
+                  <h2 className="text-lg sm:text-xl font-black lg:font-normal tracking-wider text-[#823500] font-brush drop-shadow-[0_1px_1px_rgba(255,255,255,0.6)] uppercase">
                     TURNO {turn}
                   </h2>
                 </div>
@@ -20969,7 +21103,7 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
 
               {/* Chakra Header Row */}
               <div className="flex flex-col items-center justify-center gap-1 pt-0.5 text-center">
-                <span className="text-[11px] font-black sm:text-sm font-brush tracking-wider text-[#823500] drop-shadow-[0_1px_1px_rgba(255,255,255,0.6)] uppercase">
+                <span className="text-[11px] font-black lg:font-normal sm:text-sm font-brush tracking-wider text-[#823500] drop-shadow-[0_1px_1px_rgba(255,255,255,0.6)] uppercase">
                   Estoque de Chakra
                 </span>
                 <div className="flex items-center justify-center gap-2.5">
@@ -22401,6 +22535,16 @@ const shieldDurText = fmtDur(skill.shieldDuration || 99999);
           ))}
         </AnimatePresence>
       </div>
+
+      <AnimatePresence>
+        {killCinematic && (
+          <KillCinematicOverlay
+            key={killCinematic.id}
+            event={killCinematic}
+            onComplete={id => setKillCinematic(current => current?.id === id ? null : current)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* GAME OVER BANNER MODAL OVERLAY */}
       <AnimatePresence>
