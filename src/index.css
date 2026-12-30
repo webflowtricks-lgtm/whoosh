@@ -7172,6 +7172,88 @@ html, body {
   }
 }
 
+.battle-arena-background {
+  background-image: url('/static/img/bg/bg-battle.webp');
+}
+
+@media (min-width: 1024px) {
+  .battle-arena-background {
+    background-image: url('/static/img/bg/forest.webp');
+    background-size: cover;
+    background-position: center;
+  }
+}
+
+.battle-kill-cinematic {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(107, 18, 19, .62), transparent 58%),
+    linear-gradient(120deg, rgba(2, 6, 23, .96), rgba(15, 5, 12, .91) 52%, rgba(2, 6, 23, .97));
+}
+
+.battle-kill-cinematic__slash {
+  position: absolute;
+  inset: -35%;
+  z-index: 1;
+  background: linear-gradient(112deg, transparent 47%, rgba(239, 68, 68, .18) 49%, rgba(255, 255, 255, .98) 50%, rgba(248, 113, 113, .8) 51%, transparent 54%);
+  transform: translateX(-110%) rotate(-8deg);
+  animation: battle-kill-slash 620ms cubic-bezier(.16, .78, .24, 1) 90ms both;
+  mix-blend-mode: screen;
+}
+
+.battle-kill-cinematic__ring {
+  position: absolute;
+  width: min(74vw, 36rem);
+  aspect-ratio: 1;
+  border: 1px solid rgba(248, 113, 113, .6);
+  border-radius: 9999px;
+  box-shadow: 0 0 48px rgba(220, 38, 38, .32), inset 0 0 48px rgba(220, 38, 38, .14);
+  animation: battle-kill-ring 950ms cubic-bezier(.12, .72, .25, 1) 170ms both;
+}
+
+.battle-kill-cinematic__fighter {
+  filter: drop-shadow(0 0 28px rgba(239, 68, 68, .38));
+}
+
+.battle-kill-cinematic__killer-portrait {
+  border: 3px solid rgba(254, 215, 170, .92);
+  box-shadow: 0 0 0 7px rgba(220, 38, 38, .2), 0 0 46px rgba(248, 113, 113, .72);
+}
+
+.battle-kill-cinematic__victim img {
+  border: 2px solid rgba(203, 213, 225, .55);
+  filter: grayscale(1) brightness(.65);
+  box-shadow: 0 0 30px rgba(148, 163, 184, .22);
+}
+
+.battle-kill-cinematic__impact {
+  color: #fff7ed;
+  font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  font-size: clamp(3.2rem, 11vw, 8rem);
+  font-style: italic;
+  font-weight: 1000;
+  line-height: .8;
+  letter-spacing: -.08em;
+  text-shadow: 0 4px 0 #991b1b, 0 8px 0 #450a0a, 0 0 24px rgba(248, 113, 113, .95);
+}
+
+@keyframes battle-kill-slash {
+  to { transform: translateX(110%) rotate(-8deg); }
+}
+
+@keyframes battle-kill-ring {
+  0% { opacity: 0; transform: scale(.42); }
+  30% { opacity: .9; }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .battle-kill-cinematic__slash,
+  .battle-kill-cinematic__ring {
+    animation-duration: 1ms;
+  }
+}
+
  /* Scrollbar fina e discreta */
 .scrollbar-thin {
   scrollbar-width: thin;
