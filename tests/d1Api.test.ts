@@ -59,6 +59,9 @@ class MemoryStatement implements D1PreparedStatement {
       this.db.accounts.set(String(username), {
         username, password_salt, password_hash, profile_json,
         ...(this.values.length > 4 ? { created_at: this.values[4] } : {}),
+        ...(q.includes('last_login_at')
+          ? { last_login_at: this.values.length > 5 ? this.values[5] : new Date().toISOString() }
+          : {}),
       });
       return { success: true, meta: { changes: 1 } };
     }
@@ -175,10 +178,18 @@ class MemoryStatement implements D1PreparedStatement {
       const matches = !!row && (expectedProfile === undefined || row.profile_json === expectedProfile);
       if (matches && row) {
         row.profile_json = profile_json;
+        if (q.includes('last_login_at = current_timestamp')) {
+          row.last_login_at = new Date().toISOString();
+        }
         this.db.profileUpdateCount++;
       }
       this.db.lastChanges = matches ? 1 : 0;
       return { success: true, meta: { changes: matches ? 1 : 0 } };
+    }
+    if (q.startsWith('update accounts set last_login_at = current_timestamp')) {
+      const row = this.db.accounts.get(String(this.values[0]));
+      if (row) row.last_login_at = new Date().toISOString();
+      return { success: true, meta: { changes: row ? 1 : 0 } };
     }
     if (q.startsWith('update accounts set password_salt =')) {
       const [password_salt, password_hash, profile_json, username] = this.values;
@@ -359,6 +370,7 @@ class MemoryStatement implements D1PreparedStatement {
             password_salt: row.password_salt,
             password_hash: row.password_hash,
             created_at: row.created_at,
+            last_login_at: row.last_login_at,
             google_username: this.db.googleIdentities.get(String(row.username))?.username,
             google_email: this.db.googleIdentities.get(String(row.username))?.email,
           })) as T[],
@@ -1066,6 +1078,7 @@ test('registers accounts with hashed passwords, rejects duplicates, and verifies
     password: 'correct horse',
   }), env);
   assert.equal(login?.status, 200);
+  assert.equal(typeof env.DB.accounts.get('beta_test')?.last_login_at, 'string');
 });
 
 test('admin account management lists safe data, renames, resets passwords, and deletes accounts', async () => {
@@ -1120,6 +1133,7 @@ test('admin account management lists safe data, renames, resets passwords, and d
   assert.ok(listedPasswordAccount);
   assert.equal(listedPasswordAccount.passwordLoginEnabled, true);
   assert.equal(listedPasswordAccount.googleLinked, false);
+  assert.equal(typeof listedPasswordAccount.lastLoginAt, 'string');
   const listedGoogleAccount = listedAccounts.find(account => account.username === 'google_user');
   assert.ok(listedGoogleAccount);
   assert.equal(listedGoogleAccount.email, 'google@example.com');

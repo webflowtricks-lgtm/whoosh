@@ -583,6 +583,7 @@ async function startServer() {
       name: name.trim(),
       photoUrl: photoUrl || "https://raw.githubusercontent.com/naruto-unison/naruto-unison/master/static/img/ninja/naruto-uzumaki/icon.jpg",
       createdAt: new Date().toISOString(),
+      lastLoginAt: new Date().toISOString(),
     };
 
     users.push(newUser);
@@ -611,6 +612,8 @@ async function startServer() {
     if (!user) {
       return res.status(400).json({ error: "Usuário ou senha incorretos." });
     }
+    user.lastLoginAt = new Date().toISOString();
+    writeJSON(USERS_FILE, users);
 
     res.json({
       success: true,
@@ -645,6 +648,7 @@ async function startServer() {
       name?: string;
       photoUrl?: string;
       createdAt?: string;
+      lastLoginAt?: string;
     }>>(USERS_FILE, []);
     let user = users.find(account => account.googleId === googleSubject);
     let isNewAccount = false;
@@ -666,6 +670,7 @@ async function startServer() {
         name: claims.name?.slice(0, 100) || username,
         photoUrl: claims.picture?.slice(0, 2048) || "https://raw.githubusercontent.com/naruto-unison/naruto-unison/master/static/img/ninja/naruto-uzumaki/icon.jpg",
         createdAt: new Date().toISOString(),
+        lastLoginAt: new Date().toISOString(),
       };
       users.push(user);
       isNewAccount = true;
@@ -678,6 +683,7 @@ async function startServer() {
     if (user.username.trim().toLowerCase() === "convidado") {
       return res.status(403).json({ error: "O acesso de visitante não está disponível. Acesse uma conta." });
     }
+    user.lastLoginAt = new Date().toISOString();
     writeJSON(USERS_FILE, users);
 
     res.json({
@@ -1124,9 +1130,21 @@ async function startServer() {
         passwordLoginEnabled: typeof account.password === "string" && account.password.length > 0,
         googleLinked: typeof account.googleId === "string" && account.googleId.length > 0,
         ...(typeof account.createdAt === "string" ? { createdAt: account.createdAt } : {}),
+        ...(typeof account.lastLoginAt === "string" ? { lastLoginAt: account.lastLoginAt } : {}),
       }))
       .sort((left, right) => Date.parse(right.createdAt || "") - Date.parse(left.createdAt || ""));
     res.set("Cache-Control", "no-store").json({ success: true, accounts });
+  });
+
+  app.get("/api/admin/accounts/history", requireAdminAccountSession, (req, res) => {
+    const username = typeof req.query.username === "string" ? req.query.username.trim().toLowerCase() : "";
+    if (!/^[a-z0-9_][a-z0-9_.-]{0,99}$/.test(username) || username === "convidado") {
+      return res.status(400).json({ error: "ID da conta inválido." });
+    }
+    const matches = Array.from(onlineBattleHistory.values())
+      .filter(record => record.players.some(player => player.username === username))
+      .sort((left, right) => Date.parse(right.finishedAt) - Date.parse(left.finishedAt));
+    res.set("Cache-Control", "no-store").json({ success: true, matches });
   });
 
   app.patch("/api/admin/accounts", requireAdminAccountSession, (req, res) => {

@@ -3,7 +3,10 @@ import test from 'node:test';
 import type { D1Database, D1PreparedStatement } from '../workers/d1Api';
 import worker from '../workers/index';
 
-function database(activeSessionHash: string | null = null): D1Database {
+function database(
+  activeSessionHash: string | null = null,
+  archivedHistory: Array<Record<string, unknown>> = [],
+): D1Database {
   return {
     prepare(query: string): D1PreparedStatement {
       return {
@@ -17,7 +20,10 @@ function database(activeSessionHash: string | null = null): D1Database {
           return null;
         },
         async all<T>() {
-          return { success: true, results: [] as T[] };
+          return {
+            success: true,
+            results: (query.includes('archived_online_battle_history') ? archivedHistory : []) as T[],
+          };
         },
         async run<T>() {
           return { success: true, results: [] as T[] };
@@ -216,4 +222,44 @@ test('routes online battle history through the Durable Object store', async () =
   assert.equal(matchmaker.requestedId, 'global-matchmaker');
   const body = await response.json() as { matches: Array<{ roomId: string }> };
   assert.deepEqual(body.matches.map(match => match.roomId), ['room-6', 'room-5', 'room-4', 'room-3', 'room-2']);
+});
+
+test('requires an active administrator session for account battle history', async () => {
+  const token = 'c'.repeat(64);
+  const matches = [{
+    roomId: 'room-live-history',
+    players: [{ username: 'ninja', name: 'Ninja' }, { username: 'rival', name: 'Rival' }],
+    winnerUsername: 'ninja',
+    finishedAt: new Date(Date.UTC(2026, 0, 2)).toISOString(),
+    reason: 'battle',
+  }];
+  const archivedHistory = [{
+    room_id: 'room-archived-history',
+    players_json: JSON.stringify([{ username: 'ninja', name: 'Ninja' }, { username: 'rival', name: 'Rival' }]),
+    winner_username: 'rival',
+    finished_at: new Date(Date.UTC(2026, 0, 1)).toISOString(),
+    reason: 'manual',
+  }];
+  const matchmaker = namespace(Response.json({ success: true, matches }));
+  const env = {
+    ASSETS: { async fetch() { throw new Error('Admin history reached assets'); } },
+    DB: database(await tokenHash(token), archivedHistory),
+    MATCHMAKER: matchmaker.value,
+    MATCH_ROOM: namespace().value,
+  };
+  const unauthorized = await worker.fetch(new Request(
+    'https://game.example/api/admin/accounts/history?username=ninja',
+  ), env);
+  assert.equal(unauthorized.status, 403);
+  assert.equal(matchmaker.requestedId, '');
+
+  const response = await worker.fetch(new Request(
+    'https://game.example/api/admin/accounts/history?username=ninja',
+    { headers: { 'X-Account-Username': '2', 'X-Account-Session': token } },
+  ), env);
+  assert.equal(response.status, 200);
+  assert.equal(matchmaker.requestedId, 'global-matchmaker');
+  assert.equal(matchmaker.forwarded?.url, 'https://game.example/internal/admin/history?username=ninja');
+  const body = await response.json() as { matches: Array<{ roomId: string }> };
+  assert.deepEqual(body.matches.map(match => match.roomId), ['room-live-history', 'room-archived-history']);
 });

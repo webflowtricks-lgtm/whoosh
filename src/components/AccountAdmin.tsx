@@ -3,12 +3,17 @@ import {
   AtSign,
   CalendarClock,
   Check,
+  ChevronDown,
+  Clock3,
+  History,
   KeyRound,
+  LoaderCircle,
   Mail,
   RefreshCw,
   Save,
   Search,
   ShieldCheck,
+  Trophy,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -22,6 +27,15 @@ interface AdminAccount {
   passwordLoginEnabled: boolean;
   googleLinked: boolean;
   createdAt?: string;
+  lastLoginAt?: string;
+}
+
+interface BattleHistoryRecord {
+  roomId: string;
+  players: Array<{ username: string; name: string }>;
+  winnerUsername: string;
+  finishedAt: string;
+  reason: string;
 }
 
 interface AccountDraft {
@@ -42,6 +56,10 @@ export default function AccountAdmin() {
   const [loading, setLoading] = useState(true);
   const [savingUsername, setSavingUsername] = useState('');
   const [deletingUsername, setDeletingUsername] = useState('');
+  const [expandedHistoryUsername, setExpandedHistoryUsername] = useState('');
+  const [battleHistory, setBattleHistory] = useState<Record<string, BattleHistoryRecord[]>>({});
+  const [historyLoading, setHistoryLoading] = useState<Record<string, boolean>>({});
+  const [historyErrors, setHistoryErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -173,6 +191,45 @@ export default function AccountAdmin() {
     }
   };
 
+  const loadBattleHistory = async (account: AdminAccount) => {
+    const username = account.username;
+    setHistoryLoading(current => ({ ...current, [username]: true }));
+    setHistoryErrors(current => ({ ...current, [username]: '' }));
+    try {
+      const response = await configFetch(`/api/admin/accounts/history?username=${encodeURIComponent(username)}`);
+      const result = await response.json().catch(() => null) as {
+        success?: boolean;
+        error?: string;
+        matches?: BattleHistoryRecord[];
+      } | null;
+      if (!response.ok || !result?.success || !Array.isArray(result.matches)) {
+        throw new Error(result?.error || t('Não foi possível carregar o histórico de batalhas.', 'Could not load battle history.'));
+      }
+      setBattleHistory(current => ({ ...current, [username]: result.matches! }));
+    } catch (cause) {
+      console.error(`Falha ao carregar o histórico de batalhas de ${username}:`, cause);
+      setHistoryErrors(current => ({
+        ...current,
+        [username]: cause instanceof Error
+          ? cause.message
+          : t('Não foi possível carregar o histórico de batalhas.', 'Could not load battle history.'),
+      }));
+    } finally {
+      setHistoryLoading(current => ({ ...current, [username]: false }));
+    }
+  };
+
+  const toggleBattleHistory = (account: AdminAccount) => {
+    if (expandedHistoryUsername === account.username) {
+      setExpandedHistoryUsername('');
+      return;
+    }
+    setExpandedHistoryUsername(account.username);
+    if (!battleHistory[account.username] && !historyLoading[account.username]) {
+      void loadBattleHistory(account);
+    }
+  };
+
   const displayedAccounts = activeTab === 'new' ? filteredAccounts.slice(0, 20) : filteredAccounts;
   const locale = language === 'pt' ? 'pt-BR' : 'en-US';
   const passwordCount = accounts.filter(account => account.passwordLoginEnabled).length;
@@ -293,6 +350,10 @@ export default function AccountAdmin() {
               const formattedDate = createdAt && Number.isFinite(createdAt.getTime())
                 ? createdAt.toLocaleString(locale)
                 : t('Data indisponível', 'Date unavailable');
+              const lastLogin = account.lastLoginAt ? new Date(account.lastLoginAt) : null;
+              const formattedLastLogin = lastLogin && Number.isFinite(lastLogin.getTime())
+                ? lastLogin.toLocaleString(locale)
+                : t('Sem registro', 'No record');
               const isDirty = draft.username !== account.username ||
                 draft.name !== account.name ||
                 draft.email !== (account.email || '') ||
@@ -332,9 +393,15 @@ export default function AccountAdmin() {
                     </div>
                   </div>
 
-                  <div className="mb-4 flex items-center gap-1.5 text-[10px] text-slate-500">
-                    <CalendarClock className="h-3.5 w-3.5 text-sky-400" />
-                    {t('Cadastrado em', 'Registered on')} {formattedDate}
+                  <div className="mb-4 grid gap-2 text-[10px] text-slate-500 sm:grid-cols-2">
+                    <p className="flex items-center gap-1.5">
+                      <CalendarClock className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                      {t('Cadastrado em', 'Registered on')} {formattedDate}
+                    </p>
+                    <p className="flex items-center gap-1.5">
+                      <Clock3 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                      {t('Último login', 'Last login')} {formattedLastLogin}
+                    </p>
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_1.2fr_1.4fr_1fr_auto]">
@@ -401,6 +468,76 @@ export default function AccountAdmin() {
                         {isDeleting ? t('Apagando...', 'Deleting...') : t('Apagar', 'Delete')}
                       </button>
                     </div>
+                  </div>
+
+                  <div className="mt-4 border-t border-white/5 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => toggleBattleHistory(account)}
+                      aria-expanded={expandedHistoryUsername === account.username}
+                      className="flex min-h-10 w-full items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/50 px-3 text-left text-xs font-bold text-sky-200 transition hover:border-sky-500/40 hover:bg-slate-900"
+                    >
+                      <span className="flex items-center gap-2">
+                        <History className="h-4 w-4" />
+                        {t('Histórico de batalhas', 'Battle history')}
+                        {battleHistory[account.username] && (
+                          <span className="text-slate-400">({battleHistory[account.username].length})</span>
+                        )}
+                      </span>
+                      <ChevronDown className={`h-4 w-4 transition-transform ${expandedHistoryUsername === account.username ? 'rotate-180' : ''}`} />
+                    </button>
+                    {expandedHistoryUsername === account.username && (
+                      <div className="mt-3 space-y-2">
+                        {historyLoading[account.username] ? (
+                          <p className="flex items-center justify-center gap-2 py-5 text-xs text-slate-400">
+                            <LoaderCircle className="h-4 w-4 animate-spin" />
+                            {t('Carregando histórico...', 'Loading history...')}
+                          </p>
+                        ) : historyErrors[account.username] ? (
+                          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-950/20 px-3 py-2 text-xs text-red-300">
+                            {historyErrors[account.username]}
+                          </p>
+                        ) : battleHistory[account.username]?.length ? (
+                          battleHistory[account.username].map(match => {
+                            const didWin = match.winnerUsername.toLowerCase() === account.username.toLowerCase();
+                            const opponent = match.players.find(player =>
+                              player.username.toLowerCase() !== account.username.toLowerCase(),
+                            );
+                            const finishedAt = new Date(match.finishedAt);
+                            const formattedFinishedAt = Number.isFinite(finishedAt.getTime())
+                              ? finishedAt.toLocaleString(locale)
+                              : t('Data indisponível', 'Date unavailable');
+                            const reasonLabel = match.reason === 'battle'
+                              ? t('Batalha', 'Battle')
+                              : match.reason === 'manual'
+                                ? t('Rendição', 'Surrender')
+                                : match.reason === 'disconnect'
+                                  ? t('Desconexão', 'Disconnect')
+                                  : match.reason === 'timeout'
+                                    ? t('Tempo esgotado', 'Timeout')
+                                    : t('Inatividade', 'Inactivity');
+                            return (
+                              <article key={match.roomId} className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-black/20 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-bold text-white">
+                                    {t('Oponente:', 'Opponent:')} {opponent?.name || opponent?.username || t('Desconhecido', 'Unknown')}
+                                  </p>
+                                  <p className="mt-1 text-[10px] text-slate-500">{formattedFinishedAt} · {reasonLabel}</p>
+                                </div>
+                                <span className={`inline-flex w-fit shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-bold ${didWin ? 'border-emerald-400/20 bg-emerald-400/10 text-emerald-200' : 'border-red-400/20 bg-red-400/10 text-red-200'}`}>
+                                  <Trophy className="h-3 w-3" />
+                                  {didWin ? t('Vitória', 'Victory') : t('Derrota', 'Defeat')}
+                                </span>
+                              </article>
+                            );
+                          })
+                        ) : (
+                          <p className="py-5 text-center text-xs text-slate-500">
+                            {t('Nenhuma batalha registrada para esta conta.', 'No battles recorded for this account.')}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </article>
               );

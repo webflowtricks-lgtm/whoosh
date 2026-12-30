@@ -314,6 +314,9 @@ export class MatchmakerDurableObject {
     if (url.pathname === '/internal/history' && request.method === 'POST') {
       return this.saveHistory(await request.json() as HistoryRecord);
     }
+    if (url.pathname === '/internal/admin/history' && request.method === 'GET') {
+      return this.history(url.searchParams.get('username') || '', true);
+    }
     if (url.pathname === '/internal/account-status' && request.method === 'GET') {
       const username = canonicalUsername(url.searchParams.get('username'));
       if (!username) return fail(400, 'Nome de usuário inválido.');
@@ -609,7 +612,7 @@ export class MatchmakerDurableObject {
     return json({ success: true });
   }
 
-  private history(rawUsername: string): Response {
+  private history(rawUsername: string, includeAll = false): Response {
     const username = canonicalUsername(rawUsername);
     if (!username) return fail(400, 'Nome de usuário é obrigatório.');
     const rows = this.state.storage.sql.exec<{ record_json: string }>(
@@ -618,8 +621,7 @@ export class MatchmakerDurableObject {
          SELECT 1 FROM json_each(online_battle_history.record_json, '$.players')
          WHERE lower(json_extract(value, '$.username')) = ?
        )
-       ORDER BY finished_at DESC
-       LIMIT 5`,
+       ORDER BY finished_at DESC${includeAll ? '' : '\n       LIMIT 5'}`,
       username,
     ).toArray();
     const matches = rows

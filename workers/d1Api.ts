@@ -89,6 +89,7 @@ interface AccountRow {
   password_hash: string | null;
   profile_json: string;
   created_at?: string;
+  last_login_at?: string | null;
 }
 
 const DEFAULT_AVATAR =
@@ -239,8 +240,8 @@ async function register(request: Request, env: D1Env): Promise<Response> {
   const passwordHash = await derivePassword(password, salt);
   const profile = { username, name, photoUrl, createdAt: new Date().toISOString() };
   const created = await env.DB.prepare(`
-    INSERT INTO accounts (username, password_salt, password_hash, profile_json)
-    VALUES (?, ?, ?, ?)
+    INSERT INTO accounts (username, password_salt, password_hash, profile_json, last_login_at)
+    VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
     ON CONFLICT(username) DO NOTHING
   `).bind(username, salt, passwordHash, JSON.stringify(profile)).run();
   if (created.meta?.changes !== 1) {
@@ -258,13 +259,16 @@ async function login(request: Request, env: D1Env): Promise<Response> {
   }
   if (username === 'convidado') return error(401, 'O acesso de visitante não está disponível. Acesse uma conta.');
   const account = await env.DB.prepare(
-    'SELECT username, password_salt, password_hash, profile_json, created_at FROM accounts WHERE username = ?',
+    'SELECT username, password_salt, password_hash, profile_json, created_at, last_login_at FROM accounts WHERE username = ?',
   ).bind(username).first<AccountRow>();
   if (!account) return error(401, 'Usuário ou senha incorretos.');
   if (!account.password_hash || !account.password_salt ||
       !constantTimeEqual(await derivePassword(password, account.password_salt), account.password_hash)) {
     return error(401, 'Usuário ou senha incorretos.');
   }
+  await env.DB.prepare(
+    'UPDATE accounts SET last_login_at = CURRENT_TIMESTAMP WHERE username = ?',
+  ).bind(username).run();
   return json({
     success: true,
     sessionTicket: await createTicket(env.DB, username),
@@ -350,7 +354,7 @@ async function googleLogin(request: Request, env: D1Env): Promise<Response> {
   }
   const googleSubject = `${env.FIREBASE_PROJECT_ID}:${claims.sub}`;
   const identity = await env.DB.prepare(`
-    SELECT a.username, a.password_salt, a.password_hash, a.profile_json, a.created_at
+    SELECT a.username, a.password_salt, a.password_hash, a.profile_json, a.created_at, a.last_login_at
     FROM account_google_identities g JOIN accounts a ON a.username = g.username
     WHERE g.google_subject = ?
   `).bind(googleSubject).first<AccountRow>();
@@ -373,11 +377,11 @@ async function googleLogin(request: Request, env: D1Env): Promise<Response> {
       email: claims.email,
     };
     await env.DB.prepare(`
-      INSERT INTO accounts (username, password_salt, password_hash, profile_json)
-      VALUES (?, NULL, NULL, ?)
+      INSERT INTO accounts (username, password_salt, password_hash, profile_json, last_login_at)
+      VALUES (?, NULL, NULL, ?, CURRENT_TIMESTAMP)
     `).bind(candidate, JSON.stringify(profile)).run();
     account = await env.DB.prepare(
-      'SELECT username, password_salt, password_hash, profile_json, created_at FROM accounts WHERE username = ?',
+      'SELECT username, password_salt, password_hash, profile_json, created_at, last_login_at FROM accounts WHERE username = ?',
     ).bind(candidate).first<AccountRow>();
     isNewAccount = true;
   }
@@ -389,7 +393,7 @@ async function googleLogin(request: Request, env: D1Env): Promise<Response> {
   if (typeof claims.name === 'string') profile.name = claims.name.slice(0, 100);
   if (typeof claims.picture === 'string') profile.photoUrl = claims.picture.slice(0, 2048);
   const refreshedProfile = JSON.stringify(profile);
-  await env.DB.prepare('UPDATE accounts SET profile_json = ? WHERE username = ?')
+  await env.DB.prepare('UPDATE accounts SET profile_json = ?, last_login_at = CURRENT_TIMESTAMP WHERE username = ?')
     .bind(refreshedProfile, account.username).run();
   account = { ...account, profile_json: refreshedProfile };
   await env.DB.prepare(`
@@ -425,7 +429,9 @@ export async function isD1SessionActive(
 export async function getD1ArchivedHistory(
   env: D1Env,
   username: string,
+  limit: number | null = 5,
 ): Promise<Array<Record<string, unknown>>> {
+  const limitClause = limit === null ? '' : '\n    LIMIT ?';
   const result = await env.DB.prepare(`
     SELECT room_id, players_json, winner_username, finished_at, reason
     FROM archived_online_battle_history
@@ -434,8 +440,8 @@ export async function getD1ArchivedHistory(
       WHERE lower(json_extract(value, '$.username')) = lower(?)
     )
     ORDER BY finished_at DESC
-    LIMIT 5
-  `).bind(username).all<{
+    ${limitClause}
+  `).bind(...(limit === null ? [username] : [username, limit])).all<{
     room_id: string;
     players_json: string;
     winner_username: string;
@@ -1455,7 +1461,7 @@ async function adminAccountsRoute(request: Request, env: D1Env): Promise<Respons
 
   if (request.method === 'GET') {
     const result = await env.DB.prepare(`
-      SELECT a.username, a.profile_json, a.password_salt, a.password_hash, a.created_at,
+      SELECT a.username, a.profile_json, a.password_salt, a.password_hash, a.created_at, a.last_login_at,
         g.username AS google_username, g.email AS google_email
       FROM accounts a
       LEFT JOIN account_google_identities g ON g.username = a.username
@@ -1467,6 +1473,7 @@ async function adminAccountsRoute(request: Request, env: D1Env): Promise<Respons
       password_salt: string | null;
       password_hash: string | null;
       created_at?: string;
+      last_login_at?: string | null;
       google_username?: string | null;
       google_email?: string | null;
     }>();
@@ -1481,6 +1488,7 @@ async function adminAccountsRoute(request: Request, env: D1Env): Promise<Respons
         passwordLoginEnabled: Boolean(row.password_salt && row.password_hash),
         googleLinked: typeof row.google_username === 'string',
         ...(row.created_at ? { createdAt: `${row.created_at.replace(' ', 'T')}Z` } : {}),
+        ...(row.last_login_at ? { lastLoginAt: `${row.last_login_at.replace(' ', 'T')}Z` } : {}),
       };
     });
     return json({ success: true, accounts });
@@ -1527,7 +1535,7 @@ async function adminAccountsRoute(request: Request, env: D1Env): Promise<Respons
   }
 
   const account = await env.DB.prepare(`
-    SELECT username, password_salt, password_hash, profile_json, created_at
+    SELECT username, password_salt, password_hash, profile_json, created_at, last_login_at
     FROM accounts WHERE username = ?
   `).bind(username).first<AccountRow>();
   if (!account) return error(404, 'Conta não encontrada.');
@@ -1558,11 +1566,11 @@ async function adminAccountsRoute(request: Request, env: D1Env): Promise<Respons
   if (identityChanged) {
     statements.push(env.DB.prepare(`
       INSERT INTO accounts (
-        username, password_salt, password_hash, profile_json, created_at, updated_at
+        username, password_salt, password_hash, profile_json, created_at, updated_at, last_login_at
       )
-      SELECT ?, ?, ?, ?, ?, CURRENT_TIMESTAMP
+      SELECT ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?
       WHERE EXISTS (SELECT 1 FROM accounts WHERE username = ?)
-    `).bind(newUsername, passwordSalt, passwordHash, profileJson, account.created_at, username));
+    `).bind(newUsername, passwordSalt, passwordHash, profileJson, account.created_at, account.last_login_at, username));
     statements.push(env.DB.prepare(`
       UPDATE account_google_identities
       SET username = ?

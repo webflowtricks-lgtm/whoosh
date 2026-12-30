@@ -153,6 +153,53 @@ export default {
 
     if (!env.DB) return apiError(503, 'O banco D1 não está disponível.');
 
+    if (url.pathname === '/api/admin/accounts/history' && request.method === 'GET') {
+      const adminUsername = request.headers.get('X-Account-Username')?.trim().toLowerCase();
+      if (adminUsername !== '2') {
+        return apiError(403, 'Apenas o administrador autenticado pode consultar históricos.');
+      }
+      try {
+        if (!await isD1SessionActive({ DB: env.DB }, '2', request.headers.get('X-Account-Session'))) {
+          return apiError(403, 'Apenas o administrador autenticado pode consultar históricos.');
+        }
+      } catch (error) {
+        console.error('[edge-gateway] Falha ao validar a sessão administrativa.', error);
+        return apiError(502, 'Não foi possível validar a sessão administrativa.');
+      }
+
+      const username = url.searchParams.get('username')?.trim().toLowerCase() || '';
+      if (!/^[a-z0-9_][a-z0-9_.-]{0,99}$/.test(username) || username === 'convidado') {
+        return apiError(400, 'ID da conta inválido.');
+      }
+
+      try {
+        const archived = await getD1ArchivedHistory({ DB: env.DB }, username, null);
+        const historyUrl = new URL('/internal/admin/history', request.url);
+        historyUrl.searchParams.set('username', username);
+        const liveResponse = await env.MATCHMAKER
+          .get(env.MATCHMAKER.idFromName('global-matchmaker'))
+          .fetch(new Request(historyUrl));
+        if (!liveResponse.ok) return apiError(502, 'Não foi possível carregar o histórico atual.');
+        const live = await liveResponse.json() as { success?: boolean; matches?: Array<Record<string, unknown>> };
+        if (!live.success || !Array.isArray(live.matches)) {
+          return apiError(502, 'O histórico atual retornou dados inválidos.');
+        }
+        const matches = new Map<string, Record<string, unknown>>();
+        for (const record of [...live.matches, ...archived]) {
+          if (typeof record.roomId === 'string') matches.set(record.roomId, record);
+        }
+        return Response.json({
+          success: true,
+          matches: [...matches.values()].sort(
+            (left, right) => Date.parse(String(right.finishedAt)) - Date.parse(String(left.finishedAt)),
+          ),
+        }, { headers: { 'Cache-Control': 'no-store' } });
+      } catch (error) {
+        console.error('[edge-gateway] Falha ao carregar histórico administrativo.', error);
+        return apiError(502, 'Não foi possível carregar o histórico de partidas.');
+      }
+    }
+
     if (url.pathname === '/api/user/online-battle-history' && request.method === 'GET') {
       const username = url.searchParams.get('username')?.trim().toLowerCase();
       if (!username) return apiError(400, 'Nome de usuário é obrigatório.');
