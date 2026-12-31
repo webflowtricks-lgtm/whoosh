@@ -15,12 +15,15 @@ import { DEFAULT_SHOP_TAB_ORDER, fetchShopTabOrder, saveShopTabOrder, ShopTabId 
 import { getTitleThemeClass, TITLE_THEME_OPTIONS } from '../lib/titleThemes';
 import { motion, AnimatePresence } from 'motion/react';
 import { fetchCharactersFromServer, getCharacters } from '../lib/characterStorage';
+import { useLanguage } from '../lib/i18n';
+import { fetchShopTheme, getShopTheme, saveShopTheme, SHOP_THEMES, type ShopThemeId } from '../lib/shopTheme';
 
 interface ShopAdminProps {
   playClickSound: () => void;
 }
 
 export default function ShopAdmin({ playClickSound }: ShopAdminProps) {
+  const { t } = useLanguage();
   const [items, setItems] = useState<ShopItem[]>([]);
   const [characters, setCharacters] = useState<Character[]>(() => getCharacters());
   const [selectedItemId, setSelectedItemId] = useState<string>('');
@@ -29,6 +32,8 @@ export default function ShopAdmin({ playClickSound }: ShopAdminProps) {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [shopTabOrder, setShopTabOrder] = useState<ShopTabId[]>(DEFAULT_SHOP_TAB_ORDER);
   const [isSavingTabOrder, setIsSavingTabOrder] = useState(false);
+  const [shopTheme, setShopTheme] = useState<ShopThemeId>(getShopTheme);
+  const [isSavingShopTheme, setIsSavingShopTheme] = useState(false);
 
   const [successMessage, setSuccessMessage] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string>('');
@@ -43,6 +48,7 @@ export default function ShopAdmin({ playClickSound }: ShopAdminProps) {
     });
     fetchCharactersFromServer().then(setCharacters);
     fetchShopTabOrder().then(setShopTabOrder);
+    fetchShopTheme().then(setShopTheme);
   }, []);
 
   useEffect(() => {
@@ -81,6 +87,25 @@ export default function ShopAdmin({ playClickSound }: ShopAdminProps) {
       showError(error instanceof Error ? error.message : 'Falha ao salvar a ordem das abas da loja.');
     } finally {
       setIsSavingTabOrder(false);
+    }
+  };
+
+  const handleSelectShopTheme = async (theme: ShopThemeId) => {
+    if (theme === shopTheme || isSavingShopTheme) return;
+    playClickSound();
+    const previousTheme = shopTheme;
+    setShopTheme(theme);
+    setIsSavingShopTheme(true);
+    try {
+      await saveShopTheme(theme);
+      showSuccess(t('Tema da loja atualizado!', 'Shop theme updated!'));
+    } catch (error) {
+      setShopTheme(previousTheme);
+      showError(error instanceof Error
+        ? error.message
+        : t('Falha ao salvar o tema da loja.', 'Could not save the shop theme.'));
+    } finally {
+      setIsSavingShopTheme(false);
     }
   };
 
@@ -241,6 +266,54 @@ export default function ShopAdmin({ playClickSound }: ShopAdminProps) {
             <Plus className="w-3.5 h-3.5 stroke-[3]" />
             Novo Item
           </button>
+        </div>
+
+        <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
+          <div className="mb-1 flex items-center justify-between">
+            <h4 className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-300">
+              {t('Tema visual da loja', 'Shop appearance')}
+            </h4>
+            {isSavingShopTheme && <RefreshCw className="h-3 w-3 animate-spin text-amber-400" />}
+          </div>
+          <p className="mb-3 text-[9px] text-slate-500">
+            {t('Escolha a atmosfera da vitrine. A mudança aparece para todos os jogadores.', 'Choose the storefront atmosphere. The change is visible to every player.')}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {SHOP_THEMES.map(theme => {
+              const isSelected = shopTheme === theme.id;
+              return (
+                <button
+                  type="button"
+                  key={theme.id}
+                  onClick={() => void handleSelectShopTheme(theme.id)}
+                  disabled={isSavingShopTheme}
+                  aria-pressed={isSelected}
+                  className={`rounded-lg border p-2 text-left transition ${
+                    isSelected
+                      ? 'border-amber-400/80 bg-amber-500/10 shadow-[0_0_14px_rgba(251,191,36,.1)]'
+                      : 'border-slate-800 bg-slate-900/70 hover:border-slate-600'
+                  } disabled:cursor-wait disabled:opacity-70`}
+                >
+                  <span
+                    className="mb-2 block h-8 rounded-md border border-white/10 shadow-inner"
+                    style={{
+                      background: `linear-gradient(135deg, ${theme.swatches[0]} 0 54%, ${theme.swatches[1]} 54% 78%, ${theme.swatches[2]} 78%)`,
+                    }}
+                    aria-hidden="true"
+                  />
+                  <span className="flex items-center justify-between gap-1">
+                    <span className={`truncate text-[9px] font-bold ${isSelected ? 'text-amber-200' : 'text-slate-200'}`}>
+                      {t(theme.name, theme.nameEn)}
+                    </span>
+                    {isSelected && <CheckCircle className="h-3 w-3 shrink-0 text-amber-400" aria-hidden="true" />}
+                  </span>
+                  <span className="mt-1 block text-[8px] leading-snug text-slate-500">
+                    {t(theme.description, theme.descriptionEn)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">

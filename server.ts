@@ -40,6 +40,7 @@ import {
 } from "./src/lib/uchihaEvent";
 import { buildDefaultCards } from "./src/lib/cardStorage";
 import { DEFAULT_SHOP_TAB_ORDER, isValidShopTabOrder } from "./src/lib/shopTabOrder";
+import { DEFAULT_SHOP_THEME, isShopThemeId } from "./src/lib/shopTheme";
 import {
   CARD_ROULETTE_CHANCES,
   CARD_ROULETTE_COST,
@@ -81,6 +82,7 @@ const QUEST_REWARD_BASELINE_FILE = path.join(DATA_DIR, "quest_reward_baseline.js
 const RANKS_FILE = path.join(DATA_DIR, "ranks.json");
 const SHOP_FILE = path.join(DATA_DIR, "shop.json");
 const SHOP_TAB_ORDER_FILE = path.join(DATA_DIR, "shop_tab_order.json");
+const SHOP_THEME_FILE = path.join(DATA_DIR, "shop_theme.json");
 const EVENTS_FILE = path.join(DATA_DIR, "events.json");
 const BANNERS_FILE = path.join(DATA_DIR, "banners.json");
 const FRAMES_FILE = path.join(DATA_DIR, "frames.json");
@@ -1448,7 +1450,7 @@ async function startServer() {
   }
 
   const globalConfigWritePaths = new Set([
-    "/api/characters", "/api/ranks", "/api/shop", "/api/shop/tab-order", "/api/events",
+    "/api/characters", "/api/ranks", "/api/shop", "/api/shop/tab-order", "/api/shop/theme", "/api/events",
     "/api/banners", "/api/frames", "/api/cards", "/api/cards/packs", "/api/cards/roulette-settings",
     "/api/cards/roulette-cost",
     "/api/quests", "/api/recurring-quest-settings", "/api/ai-settings", "/api/config/import",
@@ -2401,6 +2403,20 @@ async function startServer() {
     }
     writeJSON(SHOP_TAB_ORDER_FILE, order);
     res.json({ success: true, message: "Ordem das abas da loja atualizada." });
+  });
+
+  app.get("/api/shop/theme", (req, res) => {
+    const theme = readJSON<unknown>(SHOP_THEME_FILE, DEFAULT_SHOP_THEME);
+    res.json({ success: true, theme: isShopThemeId(theme) ? theme : DEFAULT_SHOP_THEME });
+  });
+
+  app.post("/api/shop/theme", (req, res) => {
+    const { theme } = req.body;
+    if (!isShopThemeId(theme)) {
+      return res.status(400).json({ error: "Tema visual da loja inválido." });
+    }
+    writeJSON(SHOP_THEME_FILE, theme);
+    res.json({ success: true, message: "Tema visual da loja atualizado." });
   });
 
   // Events API
@@ -3428,6 +3444,7 @@ async function startServer() {
     const quests = readJSON<any[]>(QUESTS_FILE, []);
     const shop = readJSON<any[]>(SHOP_FILE, []);
     const shopTabOrder = readJSON<unknown>(SHOP_TAB_ORDER_FILE, DEFAULT_SHOP_TAB_ORDER);
+    const shopTheme = readJSON<unknown>(SHOP_THEME_FILE, DEFAULT_SHOP_THEME);
     const events = readJSON<any[]>(EVENTS_FILE, []);
     const ranks = readJSON<any[]>(RANKS_FILE, []);
     const banners = readJSON<any[]>(BANNERS_FILE, []);
@@ -3451,6 +3468,7 @@ async function startServer() {
       quests,
       shop,
       shopTabOrder: isValidShopTabOrder(shopTabOrder) ? shopTabOrder : DEFAULT_SHOP_TAB_ORDER,
+      shopTheme: isShopThemeId(shopTheme) ? shopTheme : DEFAULT_SHOP_THEME,
       events,
       ranks,
       banners,
@@ -3491,6 +3509,9 @@ async function startServer() {
     }
     if (data.shopTabOrder !== undefined && !isValidShopTabOrder(data.shopTabOrder)) {
       return res.status(400).json({ error: "Ordem das abas da loja inválida." });
+    }
+    if (data.shopTheme !== undefined && !isShopThemeId(data.shopTheme)) {
+      return res.status(400).json({ error: "Tema visual da loja inválido." });
     }
 
     let countDetails: string[] = [];
@@ -3540,6 +3561,10 @@ async function startServer() {
     if (data.shopTabOrder !== undefined) {
       writeJSON(SHOP_TAB_ORDER_FILE, data.shopTabOrder);
       countDetails.push("Ordem das abas da loja");
+    }
+    if (data.shopTheme !== undefined) {
+      writeJSON(SHOP_THEME_FILE, data.shopTheme);
+      countDetails.push("Tema visual da loja");
     }
     if (Array.isArray(data.events)) {
       writeJSON(EVENTS_FILE, data.events);

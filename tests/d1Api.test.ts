@@ -1515,6 +1515,42 @@ test('only the active session for account 2 can publish global configuration', a
   assert.equal(await unchangedCatalogRead?.text(), '');
   assert.equal(unchangedCatalogRead?.headers.get('ETag'), catalogEtag);
 
+  const defaultShopTheme = await handleD1Request(request('/api/shop/theme', 'GET'), env);
+  assert.equal((await responseBody(defaultShopTheme!)).theme, 'parchment');
+  const invalidShopTheme = await handleD1Request(request('/api/shop/theme', 'POST', {
+    theme: 'unknown-theme',
+  }, {
+    'X-Account-Username': '2',
+    'X-Account-Session': adminToken,
+  }), env);
+  assert.equal(invalidShopTheme?.status, 400);
+  const savedShopTheme = await handleD1Request(request('/api/shop/theme', 'POST', {
+    theme: 'sakura',
+  }, {
+    'X-Account-Username': '2',
+    'X-Account-Session': adminToken,
+  }), env);
+  assert.equal(savedShopTheme?.status, 200);
+  assert.deepEqual(await getD1Config(env.DB, 'shopTheme'), ['sakura']);
+  const activeShopTheme = await handleD1Request(request('/api/shop/theme', 'GET'), env);
+  assert.equal((await responseBody(activeShopTheme!)).theme, 'sakura');
+  const savedOriginalShopTheme = await handleD1Request(request('/api/shop/theme', 'POST', {
+    theme: 'shinobi-forge',
+  }, {
+    'X-Account-Username': '2',
+    'X-Account-Session': adminToken,
+  }), env);
+  assert.equal(savedOriginalShopTheme?.status, 200);
+  assert.deepEqual(await getD1Config(env.DB, 'shopTheme'), ['shinobi-forge']);
+  const savedWoodTheme = await handleD1Request(request('/api/shop/theme', 'POST', {
+    theme: 'forest',
+  }, {
+    'X-Account-Username': '2',
+    'X-Account-Session': adminToken,
+  }), env);
+  assert.equal(savedWoodTheme?.status, 200);
+  assert.deepEqual(await getD1Config(env.DB, 'shopTheme'), ['forest']);
+
   const emptyCatalog = await handleD1Request(request('/api/characters', 'POST', {
     characters: [],
   }, {
@@ -1534,6 +1570,7 @@ test('only the active session for account 2 can publish global configuration', a
   const importedCatalog = [{ id: 'backup-character', skills: [{ name: 'Updated by backup' }] }];
   const imported = await handleD1Request(request('/api/config/import', 'POST', {
     characters: importedCatalog,
+    shopTheme: 'forest',
   }, {
     'X-Account-Username': '2',
     'X-Account-Session': adminToken,
@@ -1544,6 +1581,7 @@ test('only the active session for account 2 can publish global configuration', a
   const playerTwoRead = await handleD1Request(request('/api/characters', 'GET'), env);
   assert.deepEqual((await responseBody(playerOneRead!)).characters, importedCatalog);
   assert.deepEqual((await responseBody(playerTwoRead!)).characters, importedCatalog);
+  assert.deepEqual(await getD1Config(env.DB, 'shopTheme'), ['forest']);
 
   env.DB.configWriteLocks.set('characters', {
     owner_token: 'another-write',

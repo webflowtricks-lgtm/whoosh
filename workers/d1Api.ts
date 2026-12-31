@@ -2,6 +2,7 @@ import { calculateBattleXp } from '../src/lib/battleRewards';
 import { buildDefaultCards } from '../src/lib/cardStorage';
 import { CHARACTERS as DEFAULT_CHARACTERS } from '../src/data/characters';
 import { DEFAULT_SHOP_TAB_ORDER, isValidShopTabOrder } from '../src/lib/shopTabOrder';
+import { DEFAULT_SHOP_THEME, isShopThemeId } from '../src/lib/shopTheme';
 import {
   calculateRecurringPoints,
   getCurrentRecurringQuests,
@@ -815,6 +816,7 @@ const CONFIGS: Record<string, { key: string; field: string }> = {
   '/api/ranks': { key: 'ranks', field: 'ranks' },
   '/api/shop': { key: 'shop', field: 'items' },
   '/api/shop/tab-order': { key: 'shopTabOrder', field: 'order' },
+  '/api/shop/theme': { key: 'shopTheme', field: 'theme' },
   '/api/events': { key: 'events', field: 'events' },
   '/api/banners': { key: 'banners', field: 'banners' },
   '/api/frames': { key: 'frames', field: 'frames' },
@@ -2059,6 +2061,12 @@ async function getConfig(
   }
   const stored = await readConfig(env.DB, config.key);
   if (stored !== null) {
+    if (config.key === 'shopTheme') {
+      return json({
+        success: true,
+        theme: isShopThemeId(stored[0]) ? stored[0] : DEFAULT_SHOP_THEME,
+      });
+    }
     const values = config.key === 'events'
       ? withUchihaEvent(stored as NinjaEvent[])
       : stored;
@@ -2086,6 +2094,9 @@ async function getConfig(
   }
   if (config.key === 'shopTabOrder') {
     return json({ success: true, order: DEFAULT_SHOP_TAB_ORDER });
+  }
+  if (config.key === 'shopTheme') {
+    return json({ success: true, theme: DEFAULT_SHOP_THEME });
   }
   return error(503, `Configuração ${config.key} ainda não foi migrada para D1.`);
 }
@@ -2432,9 +2443,15 @@ async function saveConfig(
     return error(401, 'A sessão da conta administradora está ausente ou foi revogada.');
   }
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
-  if (!body || !Array.isArray(body[config.field])) return error(400, `Lista de ${config.field} inválida.`);
+  if (!body) return error(400, `Lista de ${config.field} inválida.`);
+  const configValues = config.key === 'shopTheme'
+    ? isShopThemeId(body.theme) ? [body.theme] : null
+    : Array.isArray(body[config.field]) ? body[config.field] as unknown[] : null;
+  if (!configValues) return error(400, config.key === 'shopTheme'
+    ? 'Tema visual da loja inválido.'
+    : `Lista de ${config.field} inválida.`);
   if ((config.key === 'characters' || config.key === 'ranks') &&
-      (body[config.field] as unknown[]).length === 0) {
+      configValues.length === 0) {
     return error(400, `${config.field === 'characters' ? 'O catálogo de personagens' : 'A lista de ranks'} não pode ficar vazia.`);
   }
   if (config.key === 'aiSettings') {
@@ -2462,10 +2479,10 @@ async function saveConfig(
     if (config.key === 'quests' && storedBaseline === null) {
       await writeConfig(env.DB, 'questRewardBaseline', reconciliationBaseline);
     }
-    await writeConfig(env.DB, config.key, body[config.field] as unknown[]);
+    await writeConfig(env.DB, config.key, configValues);
     if (config.key === 'quests') {
-      await reconcileQuestRewards(env.DB, reconciliationBaseline, body[config.field] as unknown[]);
-      await writeConfig(env.DB, 'questRewardBaseline', body[config.field] as unknown[]);
+      await reconcileQuestRewards(env.DB, reconciliationBaseline, configValues);
+      await writeConfig(env.DB, 'questRewardBaseline', configValues);
     }
   } catch (cause) {
     if (cause instanceof ConfigWriteBusyError) return error(409, cause.message);
@@ -2476,6 +2493,7 @@ async function saveConfig(
   }
   const labels: Record<string, string> = {
     characters: 'Personagens', ranks: 'Ranks atualizados', items: 'Loja atualizada',
+    theme: 'Tema da loja atualizado',
     events: 'Eventos atualizados', banners: 'Banners atualizados', frames: 'Molduras atualizadas',
     cards: 'Cards atualizados', packs: 'Pacotes atualizados', quests: 'Missões atualizadas',
   };
@@ -2488,6 +2506,10 @@ async function configRoute(request: Request, env: D1Env, pathname: string): Prom
       appName: 'Naruto Unison Combat',
       exportDate: new Date().toISOString(),
     };
+    const storedShopTheme = await readConfig(env.DB, 'shopTheme');
+    const shopTheme = isShopThemeId(storedShopTheme?.[0])
+      ? storedShopTheme[0]
+      : DEFAULT_SHOP_THEME;
     let missing = false;
     for (const config of Object.values(CONFIGS)) {
       const items = config.key === 'aiSettings'
@@ -2496,6 +2518,8 @@ async function configRoute(request: Request, env: D1Env, pathname: string): Prom
           ? (await readConfig(env.DB, config.key) ?? [getDefaultRecurringQuestSettings()])
         : config.key === 'shopTabOrder'
           ? (await readConfig(env.DB, config.key) ?? DEFAULT_SHOP_TAB_ORDER)
+        : config.key === 'shopTheme'
+          ? shopTheme
         : await readConfig(env.DB, config.key);
       if (items === null) {
         missing = true;
@@ -2527,11 +2551,15 @@ async function configRoute(request: Request, env: D1Env, pathname: string): Prom
     if (!body) return error(400, 'Arquivo de configuração JSON inválido.');
     const hasRouletteChances = Object.prototype.hasOwnProperty.call(body, 'cardRouletteChances');
     const hasRouletteCost = Object.prototype.hasOwnProperty.call(body, 'cardRouletteCost');
+    const hasShopTheme = Object.prototype.hasOwnProperty.call(body, 'shopTheme');
     if (hasRouletteChances && !isValidCardRouletteChances(body.cardRouletteChances)) {
       return error(400, 'Configuração de chances da roleta inválida.');
     }
     if (hasRouletteCost && !isValidCardRouletteCost(body.cardRouletteCost)) {
       return error(400, 'Configuração do custo da roleta inválida.');
+    }
+    if (hasShopTheme && !isShopThemeId(body.shopTheme)) {
+      return error(400, 'Tema visual da loja inválido.');
     }
     const inputKeys: Record<string, string> = {
       characters: 'characters', quests: 'quests', shop: 'shop', events: 'events',
@@ -2541,7 +2569,7 @@ async function configRoute(request: Request, env: D1Env, pathname: string): Prom
     };
     const datasets = Object.entries(inputKeys)
       .filter(([input]) => Array.isArray(body[input]));
-    if (datasets.length === 0 && !hasRouletteChances && !hasRouletteCost) {
+    if (datasets.length === 0 && !hasRouletteChances && !hasRouletteCost && !hasShopTheme) {
       return error(400, 'Nenhum dado de configuração válido encontrado no arquivo JSON.');
     }
     if (datasets.some(([input, key]) =>
@@ -2613,9 +2641,19 @@ async function configRoute(request: Request, env: D1Env, pathname: string): Prom
         throw cause;
       }
     }
+    if (hasShopTheme) {
+      try {
+        await writeConfig(env.DB, 'shopTheme', [body.shopTheme]);
+      } catch (cause) {
+        if (cause instanceof ConfigWriteBusyError) {
+          return error(409, `${cause.message} A importação pode ter aplicado os conjuntos anteriores; tente novamente.`);
+        }
+        throw cause;
+      }
+    }
     return json({
       success: true,
-      message: `Configurações importadas para D1 (${datasets.length + Number(hasRouletteChances) + Number(hasRouletteCost)} conjuntos).`,
+      message: `Configurações importadas para D1 (${datasets.length + Number(hasRouletteChances) + Number(hasRouletteCost) + Number(hasShopTheme)} conjuntos).`,
     });
   }
   const config = CONFIGS[pathname];

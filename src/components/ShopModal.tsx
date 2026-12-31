@@ -5,7 +5,7 @@
 
 import React, { useRef, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, ShoppingBag, ShoppingCart, Sparkles, Check, Award, Shield, CircleDollarSign, UserCheck, Shirt, Dices, LoaderCircle } from 'lucide-react';
+import { X, ShoppingBag, ShoppingCart, Sparkles, Check, Award, Shield, CircleDollarSign, Shirt, Dices, LoaderCircle } from 'lucide-react';
 import { UserProfile, ShopItem, NinjaCard } from '../types';
 import { getShopItems, fetchShopItemsFromServer, isShopItemNew, sortShopItemsByAddedAt } from '../lib/shopStorage';
 import { getCharacters } from '../lib/characterStorage';
@@ -27,6 +27,7 @@ import { matchFetch } from '../lib/matchFetch';
 import { DEFAULT_SHOP_TAB_ORDER, fetchShopTabOrder, ShopTabId } from '../lib/shopTabOrder';
 import { SKIN_FRAGMENT_PACK_COST } from '../lib/skinFragments';
 import { localizeContentText, useLanguage } from '../lib/i18n';
+import { fetchShopTheme, getShopTheme, type ShopThemeId } from '../lib/shopTheme';
 
 type ShopTab = 'all' | ShopTabId;
 
@@ -76,6 +77,17 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
     };
     return t(CARD_RARITY_META[rarity].label, englishLabels[rarity]);
   };
+  const getShopItemRarity = (item: ShopItem): NinjaCard['rarity'] => {
+    const badge = `${item.badge || ''} ${item.badgeEn || ''}`
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+    if (badge.includes('lendario') || badge.includes('legendary') || badge.includes('mitico') || badge.includes('mythic')) {
+      return 'lendario';
+    }
+    if (badge.includes('epico') || badge.includes('epic')) return 'epico';
+    return 'raro';
+  };
   const [items, setItems] = useState<ShopItem[]>(() => getShopItems());
   const [activeTab, setActiveTab] = useState<ShopTab>(initialTab);
   const [shopTabOrder, setShopTabOrder] = useState<ShopTabId[]>(DEFAULT_SHOP_TAB_ORDER);
@@ -86,6 +98,7 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
     ...CARD_ROULETTE_CHANCES,
   });
   const [rouletteCost, setRouletteCost] = useState(CARD_ROULETTE_COST);
+  const [shopTheme, setShopTheme] = useState<ShopThemeId>(getShopTheme);
   const [rouletteInfoOpen, setRouletteInfoOpen] = useState(false);
   const [roulettePhase, setRoulettePhase] = useState<'spinning' | 'result' | null>(null);
   const [rouletteSequence, setRouletteSequence] = useState<NinjaCard[]>([]);
@@ -99,13 +112,15 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
   const rouletteTrackRef = useRef<HTMLDivElement>(null);
   const rouletteRevealSoundPlayedRef = useRef(false);
 
-  const selectTab = (tab: ShopTab, button: HTMLButtonElement) => {
+  const selectTab = (tab: ShopTab, button?: HTMLButtonElement) => {
     playScrollSound();
     setActiveTab(tab);
     const tabsContainer = tabsContainerRef.current;
     if (!tabsContainer) return;
+    const targetButton = button ?? tabsContainer.querySelector<HTMLButtonElement>(`[data-shop-tab="${tab}"]`);
+    if (!targetButton) return;
     const containerRect = tabsContainer.getBoundingClientRect();
-    const buttonRect = button.getBoundingClientRect();
+    const buttonRect = targetButton.getBoundingClientRect();
     const centeredScrollLeft = tabsContainer.scrollLeft +
       buttonRect.left - containerRect.left - (containerRect.width - buttonRect.width) / 2;
     tabsContainer.scrollTo({ left: centeredScrollLeft, behavior: 'smooth' });
@@ -117,6 +132,9 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
     fetchCardsFromServer().then(setCards);
     fetchCardRouletteChances().then(setRouletteSettings);
     fetchCardRouletteCost().then(setRouletteCost);
+    fetchShopTheme().then(setShopTheme).catch(error => {
+      console.error('Não foi possível carregar o tema da loja:', error);
+    });
   }, []);
 
   useEffect(() => {
@@ -461,44 +479,69 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/85 z-50 flex items-center justify-center backdrop-blur-md p-3 sm:p-6 select-none gpu-accelerated">
+    <div className="shop-overlay fixed inset-0 bg-slate-950/85 z-50 flex items-center justify-center backdrop-blur-md p-3 sm:p-6 select-none gpu-accelerated" data-shop-theme={shopTheme}>
       <motion.div
         initial={false}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 10 }}
-        className="relative w-full max-w-5xl h-[88vh] max-h-[800px] bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-800"
+        data-shop-theme={shopTheme}
+        className="shop-shell shop-window relative flex h-[88vh] max-h-[800px] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border text-slate-100 shadow-2xl"
       >
+        <span aria-hidden="true" className="shop-corner shop-corner-bl" />
+        <span aria-hidden="true" className="shop-corner shop-corner-br" />
         {/* Top Header Bar with Currencies */}
-        <div className="p-4 sm:p-5 bg-white border-b border-slate-200 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 z-10">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-600">
-              <ShoppingBag className="w-6 h-6" />
+        <div className="shop-header z-10 flex flex-wrap items-center justify-between gap-4 border-b p-4 sm:flex-nowrap sm:p-5">
+          <div className="shop-brand flex items-center gap-3">
+            <div className="shop-header-mark rounded-xl border p-2">
+              <svg className="shop-leaf-emblem" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                <path d="M36 8C20 12 10 26 14 40C18 52 34 56 46 48C56 41 56 26 45 20C36 15 26 20 25 30C24 38 31 43 37 40C41 38 42 32 38 29C35 27 32 29 32 32" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M12 46L6 54L18 51" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M36 8L49 4L42 15" fill="currentColor" />
+              </svg>
             </div>
-            <div>
-              <h2 className="text-lg sm:text-xl font-extrabold font-display uppercase tracking-wider text-slate-900 flex items-center gap-2">
-                {t('Loja Shinobi', 'Shinobi Shop')}
-                <span className="text-[10px] font-mono bg-orange-50 text-orange-700 border border-orange-200 px-2 py-0.5 rounded-full font-bold">
-                  SHOP
+            <div className="shop-brand-copy">
+              <h2 className="shop-title flex items-center gap-2 text-lg font-extrabold uppercase tracking-wider sm:text-xl">
+                <span className="shop-title-label">{t('Loja Shinobi', 'Shinobi Shop')}</span>
+                <span className="shop-title-stamp rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold">
+                  KONOHA
                 </span>
               </h2>
-              <p className="text-xs text-slate-500">{t('Adquira molduras de perfil, títulos honrosos e pacotes de moedas!', 'Get profile frames, prestigious titles, and coin packs!')}</p>
+              <p className="shop-subtitle mt-1 text-xs">{t('Adquira molduras de perfil, títulos honrosos e pacotes de moedas!', 'Get profile frames, prestigious titles, and coin packs!')}</p>
             </div>
           </div>
 
           {/* User Balance Pills & Close */}
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
-              <span className="text-xs font-mono text-orange-700 font-extrabold flex items-center gap-1.5">
-                <img src="/static/img/icon/gold.webp" alt="" className="h-4 w-4 object-contain" />
-                {ryos.toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')} <span className="text-[10px] text-slate-500">{t('Moedas', 'Coins')}</span>
-              </span>
-              <div className="h-4 w-px bg-slate-200" />
-              <span className="text-xs font-mono text-blue-700 font-extrabold flex items-center gap-1.5">
-                <img src="/static/img/icon/ryo.webp" alt="" className="h-4 w-4 object-contain" />
-                {gems.toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')} <span className="text-[10px] text-slate-500">Ryos</span>
-              </span>
+          <div className="shop-header-actions flex items-center gap-2 sm:gap-3">
+            <div className="shop-wallet" aria-label={t('Saldo da conta', 'Account balance')}>
+              <div className="shop-wallet-entry shop-wallet-coins">
+                <img src="/static/img/icon/gold.webp" alt="" />
+                <span className="shop-wallet-copy">
+                  <span className="shop-wallet-value">{ryos.toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}</span>
+                  <span className="shop-wallet-label">{t('Moedas', 'Coins')}</span>
+                </span>
+                <button type="button" className="shop-plus-button" onClick={() => selectTab('bundle')} aria-label={t('Comprar moedas', 'Buy coins')}>+</button>
+              </div>
+              <div className="shop-wallet-entry shop-wallet-ryos">
+                <img src="/static/img/icon/ryo.webp" alt="" />
+                <span className="shop-wallet-copy">
+                  <span className="shop-wallet-value">{gems.toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}</span>
+                  <span className="shop-wallet-label">Ryos</span>
+                </span>
+                <button type="button" className="shop-plus-button" onClick={() => selectTab('bundle')} aria-label={t('Obter Ryos', 'Get Ryos')}>+</button>
+              </div>
             </div>
-
+            <button
+              type="button"
+              onClick={() => {
+                playClickSound();
+                onClose();
+              }}
+              className="shop-close-button shop-close-seal rounded-xl border p-2.5 transition"
+              aria-label={t('Fechar loja', 'Close shop')}
+              title={t('Fechar', 'Close')}
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
         </div>
 
@@ -509,7 +552,7 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-gradient-to-r from-blue-600 to-orange-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-xl border border-blue-300/60 flex items-center gap-2"
+              className="shop-purchase-toast absolute left-1/2 top-16 z-50 flex -translate-x-1/2 items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold text-white shadow-xl"
             >
               <Sparkles className="w-4 h-4 text-white" />
               <span>{purchaseToast}</span>
@@ -518,7 +561,7 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
         </AnimatePresence>
 
         {/* Categories Tab Navigation */}
-        <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-50 p-3">
+        <nav className="shop-categories flex items-center gap-2 border-b p-3" aria-label={t('Categorias da loja', 'Shop categories')}>
           <div ref={tabsContainerRef} className="shop-modal-tabs flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
             {[
               { id: 'all' as const, label: t('TODOS', 'ALL'), icon: ShoppingBag },
@@ -528,7 +571,7 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
                   skin: { label: 'Skins', icon: Shirt },
                   frame: { label: t('Molduras de Perfil', 'Profile Frames'), icon: Shield },
                   bundle: { label: t('Pacotes & Moedas', 'Packs & Coins'), icon: CircleDollarSign },
-                  roulette: { label: t('Roleta', 'Roulette'), icon: Dices },
+                  roulette: { label: t('Figurinhas', 'Cards'), icon: Dices },
                 };
                 return { id, ...tabs[id] };
               }),
@@ -539,11 +582,12 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
               <div key={tab.id} className="flex flex-shrink-0 items-center">
                 <button
                   onClick={event => selectTab(tab.id as typeof activeTab, event.currentTarget)}
+                  data-shop-tab={tab.id}
                   data-sound="Scroll"
-                  className={`px-3 py-2 sm:px-4 rounded-xl border text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-2 transition cursor-pointer whitespace-nowrap ${
+                  className={`shop-tab flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl border px-3 py-2 font-mono text-xs font-bold uppercase tracking-wider transition sm:px-4 ${
                     isActive
-                      ? 'bg-blue-600 border-blue-700 text-white shadow-md shadow-blue-600/20'
-                      : 'bg-white border-slate-200 text-slate-600 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700'
+                      ? 'is-active'
+                      : ''
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -553,11 +597,11 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
             );
           })}
           </div>
-        </div>
+        </nav>
 
         {/* Shop Items Grid */}
         {activeTab === 'roulette' ? (
-          <div className="flex flex-1 items-center justify-center overflow-y-auto bg-gradient-to-br from-slate-50 via-blue-50 to-orange-50 p-4 sm:p-8">
+          <div className="shop-roulette-page flex flex-1 items-center justify-center overflow-y-auto p-4 sm:p-8">
             <button
               type="button"
               onClick={() => { playClickSound(); setRouletteInfoOpen(true); }}
@@ -569,7 +613,7 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
                 <div className="relative w-full">
                   <img src="/static/img/pacote.webp" alt="" className="h-[min(60dvh,460px)] w-full object-contain transition duration-500 group-hover:scale-[1.03]" />
                   <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 px-4 pb-4 sm:pb-6">
-                    <span className="flex items-center gap-2 rounded-full border border-sky-100/90 bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-600 px-5 py-2.5 text-base font-black uppercase tracking-wide text-white shadow-[0_0_28px_rgba(56,189,248,0.65)] ring-1 ring-white/40 transition duration-300 group-hover:scale-105 group-hover:shadow-[0_0_38px_rgba(56,189,248,0.85)] sm:text-lg">
+                    <span className="flex items-center gap-2 rounded-full border border-sky-100/90 bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-600 px-5 py-2.5 text-base font-black uppercase tracking-wide text-white shadow-[0_0_28px_rgba(37,99,235,0.65)] ring-1 ring-white/40 transition duration-300 group-hover:scale-105 group-hover:shadow-[0_0_38px_rgba(37,99,235,0.85)] sm:text-lg">
                       <img src="/static/img/icon/gold.webp" alt="" className="h-7 w-7 object-contain drop-shadow-md" />
                       {rouletteCostLabel}
                     </span>
@@ -582,30 +626,30 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
             </button>
           </div>
         ) : (
-        <div className="flex-1 overflow-y-auto bg-slate-50/70 p-2.5 sm:p-4">
-          <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <div className="shop-catalog shop-body flex-1 overflow-y-auto p-2.5 sm:p-4">
+          <div className="shop-collection-grid grid grid-cols-3 gap-2 sm:gap-4">
             {(activeTab === 'all' || activeTab === 'skin') && (
-              <div className="relative min-w-0 rounded-xl border border-sky-300 bg-gradient-to-br from-sky-50 to-blue-100 p-1.5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-sky-500 hover:shadow-lg sm:rounded-2xl sm:p-3">
-                <div className="relative aspect-square overflow-hidden rounded-lg border border-sky-200 bg-slate-950 sm:rounded-xl">
+              <div className="shop-product-card shop-rarity-card shop-fragment-card shop-rarity-epico relative min-w-0 rounded-xl border p-1.5 shadow-sm transition-all hover:-translate-y-0.5 sm:rounded-2xl sm:p-3">
+                <div className="shop-product-media shop-preview-stage relative overflow-hidden rounded-lg border sm:rounded-xl">
+                  <span className="shop-rarity-tag shop-rarity-tag-epico">
+                    {displayRarity('epico')}
+                  </span>
                   <img
                     src="/static/img/pacote.webp"
                     alt=""
-                    className="h-full w-full object-contain p-3"
+                    className="shop-fragment-art h-full w-full object-contain p-3"
                   />
-                  <span className="absolute left-1 top-1 rounded border border-sky-200 bg-sky-900/90 px-1.5 py-0.5 text-[7px] font-mono font-black uppercase tracking-wider text-sky-100 sm:text-[9px]">
-                    {t('1 a 10 fragmentos', '1 to 10 fragments')}
-                  </span>
                 </div>
                 <div className="mt-1 min-w-0">
-                  <h3 className="truncate text-[9px] font-extrabold tracking-tight text-slate-800 sm:text-sm">
+                  <h3 className="shop-product-name truncate text-[9px] font-extrabold tracking-tight sm:text-sm">
                     {displayItemName(SKIN_FRAGMENT_PACK)}
                   </h3>
-                  <p className="mt-1 line-clamp-2 min-h-8 text-[8px] leading-tight text-slate-600 sm:text-[10px]">
+                  <p className="shop-product-description mt-1 line-clamp-2 min-h-8 text-[8px] leading-tight sm:text-[10px]">
                     {displayText(SKIN_FRAGMENT_PACK.description, SKIN_FRAGMENT_PACK.descriptionEn)}
                   </p>
                 </div>
-                <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-sky-200 pt-1.5 sm:mt-2 sm:pt-2">
-                  <span className={`flex min-w-0 items-center gap-1 whitespace-nowrap text-xs font-mono font-extrabold sm:gap-1.5 sm:text-sm ${ryos >= SKIN_FRAGMENT_PACK_COST ? 'text-blue-700' : 'text-red-600'}`}>
+                <div className="shop-product-footer mt-1.5 flex items-center justify-between gap-1 border-t pt-1.5 sm:mt-2 sm:pt-2">
+                  <span className={`shop-product-price flex min-w-0 items-center gap-1 whitespace-nowrap font-mono text-xs font-extrabold sm:gap-1.5 sm:text-sm ${ryos >= SKIN_FRAGMENT_PACK_COST ? '' : 'is-unaffordable'}`}>
                     <img src="/static/img/icon/gold.webp" alt="" className="h-[18px] w-[18px] shrink-0 object-contain sm:h-5 sm:w-5" />
                     <span className="truncate">{SKIN_FRAGMENT_PACK_COST.toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}</span>
                   </span>
@@ -623,7 +667,7 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
                     data-sound="cash"
                     aria-label={t('Comprar pacote de fragmentos de skin', 'Buy skin fragment pack')}
                     title={t('Comprar pacote', 'Buy pack')}
-                    className="rounded-lg border border-blue-700 bg-blue-600 p-1 text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700 active:scale-95 disabled:cursor-wait disabled:opacity-50"
+                    className="shop-buy-button rounded-lg border p-1 text-white shadow-md transition active:scale-95 disabled:cursor-wait disabled:opacity-50"
                   >
                     <ShoppingCart className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </button>
@@ -641,18 +685,26 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
               const isOwned = isUnlockedFrame || isUnlockedTitle || isUnlockedSkin || isUnlockedSkillSkin;
               const isEquipped = isEquippedFrame || isEquippedTitle;
               const hasEnoughCurrency = (item.currency === 'ryos' ? ryos : gems) >= item.price;
+              const itemRarity = getShopItemRarity(item);
+              const hasTitleArtwork = item.category === 'title';
+              const hasBlueSkillGlow = item.category === 'skill_skin' &&
+                (item.skillName === 'Rasengan' || item.skillName === 'Air Bullets');
 
               return (
                 <div
                   key={item.id}
-                  className="relative min-w-0 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg hover:shadow-blue-900/10 sm:rounded-2xl sm:p-3"
+                  className={`shop-product-card shop-rarity-card shop-rarity-${itemRarity} relative min-w-0 rounded-xl border p-1.5 shadow-sm transition-all hover:-translate-y-0.5 sm:rounded-2xl sm:p-3`}
                 >
-                  <div className="relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-slate-50 sm:rounded-xl">
+                  <div className="shop-product-media shop-preview-stage relative overflow-hidden rounded-lg border sm:rounded-xl">
+                    <span className={`shop-rarity-tag shop-rarity-tag-${itemRarity}`}>
+                      {displayRarity(itemRarity)}
+                    </span>
                     {isShopItemNew(item) && (
-                      <span className="absolute left-1 top-1 z-10 max-w-[80%] truncate rounded border border-orange-300 bg-gradient-to-r from-amber-300 via-orange-400 to-orange-500 px-1.5 py-0.5 text-[7px] font-mono font-black uppercase tracking-wider text-orange-950 shadow-[0_0_12px_rgba(249,115,22,0.75)] ring-1 ring-amber-200/80 sm:text-[9px]">
+                      <span className="shop-new-badge absolute right-1 top-1 z-10 max-w-[80%] truncate rounded border border-orange-300 bg-gradient-to-r from-amber-300 via-orange-400 to-orange-500 px-1.5 py-0.5 text-[7px] font-mono font-black uppercase tracking-wider text-orange-950 shadow-[0_0_12px_rgba(249,115,22,0.75)] ring-1 ring-amber-200/80 sm:text-[9px]">
                         {t('NOVO', 'NEW')}
                       </span>
                     )}
+                    {itemRarity === 'lendario' && <div aria-hidden="true" className="shop-light-rays" />}
                     <div className="flex h-full items-center justify-center p-1.5 sm:p-3">
                       {item.category === 'skin' && (
                         <div className="relative flex h-full w-full items-center justify-center">
@@ -674,11 +726,15 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
                       )}
 
                       {item.category === 'skill_skin' && (
-                        <div className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-lg bg-gradient-to-br from-sky-50 to-blue-100 p-2 text-center">
+                        <div className="shop-skill-skin-art flex h-full w-full flex-col items-center justify-center gap-2 rounded-lg p-2 text-center">
                           {item.icon ? (
-                            <img src={item.icon} alt="" className="h-10 w-10 object-contain sm:h-14 sm:w-14" />
+                            <img
+                              src={item.icon}
+                              alt=""
+                              className={`h-10 w-10 object-contain sm:h-14 sm:w-14 ${hasBlueSkillGlow ? 'shop-skill-icon-blue-glow' : ''}`}
+                            />
                           ) : (
-                            <Sparkles className="h-9 w-9 text-blue-600 sm:h-12 sm:w-12" />
+                            <Sparkles className={`h-9 w-9 sm:h-12 sm:w-12 ${hasBlueSkillGlow ? 'shop-skill-icon-blue-glow text-sky-300' : 'text-blue-600'}`} />
                           )}
                           <span className="line-clamp-2 text-[8px] font-black uppercase text-blue-800 sm:text-[10px]">
                             {displayText(item.skillName || 'Habilidade', item.skillNameEn)}
@@ -712,20 +768,18 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
                       )}
 
                       {item.category === 'title' && (
-                        <div className="space-y-1 text-center">
-                          {item.icon ? (
+                        <div className="shop-title-art space-y-1 text-center">
+                          {item.icon && (
                             <img src={item.icon} alt="" className="mx-auto h-10 w-10 object-contain sm:h-12 sm:w-12" />
-                          ) : (
-                            <Award className="mx-auto h-7 w-7 text-orange-500 sm:h-8 sm:w-8" />
                           )}
-                          <p className={`title-theme-preview line-clamp-2 px-1 py-0.5 text-[8px] font-mono font-black uppercase tracking-wider sm:px-2 sm:py-1 sm:text-xs ${getTitleThemeClass(item.titleTheme)}`}>
+                          <p className={`title-theme-preview shop-title-ribbon line-clamp-2 px-1 py-0.5 text-[8px] font-mono font-black uppercase tracking-wider sm:px-2 sm:py-1 sm:text-xs ${getTitleThemeClass(item.titleTheme)}`}>
                             {displayItemName(item)}
                           </p>
                         </div>
                       )}
 
                       {item.category === 'bundle' && (
-                        <div className="space-y-1 text-center">
+                        <div className="shop-bundle-art space-y-1 text-center">
                           {item.icon ? (
                             <img src={item.icon} alt="" className="mx-auto h-10 w-10 object-contain sm:h-12 sm:w-12" />
                           ) : (
@@ -740,13 +794,18 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
                   </div>
 
                   <div className="mt-1 min-w-0">
-                    <h3 className="truncate text-[9px] font-extrabold tracking-tight text-slate-800 sm:text-sm" title={displayItemName(item)}>
-                      {displayItemName(item)}
-                    </h3>
+                    {!hasTitleArtwork && (
+                      <h3 className="shop-product-name truncate text-[9px] font-extrabold tracking-tight sm:text-sm" title={displayItemName(item)}>
+                        {displayItemName(item)}
+                      </h3>
+                    )}
+                    <p className="shop-product-description mt-1 line-clamp-2 min-h-8 text-[8px] leading-tight sm:text-[10px]" title={displayText(item.description, item.descriptionEn)}>
+                      {displayText(item.description, item.descriptionEn)}
+                    </p>
                   </div>
 
-                  <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-slate-200 pt-1.5 sm:mt-2 sm:pt-2">
-                    <span className={`flex min-w-0 items-center gap-1 whitespace-nowrap text-xs font-mono font-extrabold sm:gap-1.5 sm:text-sm ${hasEnoughCurrency ? 'text-blue-700' : 'text-red-600'}`}>
+                  <div className="shop-product-footer mt-1.5 flex items-center justify-between gap-1 border-t pt-1.5 sm:mt-2 sm:pt-2">
+                    <span className={`shop-product-price flex min-w-0 items-center gap-1 whitespace-nowrap font-mono text-xs font-extrabold sm:gap-1.5 sm:text-sm ${hasEnoughCurrency ? '' : 'is-unaffordable'}`}>
                       <img
                         src={item.currency === 'ryos' ? '/static/img/icon/gold.webp' : '/static/img/icon/ryo.webp'}
                         alt=""
@@ -755,8 +814,9 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
                       <span className="truncate">{item.price.toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}</span>
                     </span>
                     {isEquipped ? (
-                      <span className="p-1 text-emerald-400" title={t('Equipado', 'Equipped')} aria-label={t('Equipado', 'Equipped')}>
-                        <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                      <span className="shop-equipped-badge" title={t('Equipado', 'Equipped')} aria-label={t('Equipado', 'Equipped')}>
+                        <Check className="h-3 w-3" />
+                        {t('EQUIPADO', 'EQUIPPED')}
                       </span>
                     ) : isUnlockedSkillSkin ? (
                       <span className="rounded-md border border-blue-200 bg-blue-50 px-1.5 py-1 text-[8px] font-black uppercase text-blue-700 sm:text-[9px]">
@@ -767,9 +827,9 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
                         onClick={() => handleBuyOrEquip(item)}
                         aria-label={t(`Equipar ${item.name}`, `Equip ${displayItemName(item)}`)}
                         title={t('Equipar', 'Equip')}
-                        className="rounded-lg border border-blue-200 bg-blue-50 p-1 text-blue-700 transition hover:bg-blue-100"
+                        className="shop-equip-button rounded-lg border p-1 transition"
                       >
-                        <UserCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                        {t('EQUIPAR', 'EQUIP')}
                       </button>
                     ) : (
                       <button
@@ -779,10 +839,11 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
                           }
                           setPendingPurchase(item);
                         }}
+                        disabled={!hasEnoughCurrency}
                         data-sound="cash"
                         aria-label={t(`Comprar ${item.name}`, `Buy ${displayItemName(item)}`)}
                         title={t('Comprar', 'Buy')}
-                        className="rounded-lg border border-blue-700 bg-blue-600 p-1 text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700 active:scale-95"
+                        className={`shop-buy-button rounded-lg border p-1 text-white shadow-md transition active:scale-95 ${hasEnoughCurrency ? '' : 'shop-buy-locked'}`}
                       >
                         <ShoppingCart className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       </button>
@@ -795,19 +856,6 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
         </div>
         )}
       </motion.div>
-
-      <button
-        type="button"
-        onClick={() => {
-          playClickSound();
-          onClose();
-        }}
-        className="fixed bottom-4 left-4 z-[55] rounded-xl border border-slate-200 bg-white p-3 text-slate-600 shadow-xl transition hover:bg-slate-100 hover:text-slate-900"
-        aria-label={t('Fechar loja', 'Close shop')}
-        title={t('Fechar', 'Close')}
-      >
-        <X className="h-5 w-5" />
-      </button>
 
       <AnimatePresence>
         {rouletteInfoOpen && (
@@ -1050,7 +1098,7 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
                     : `rounded-full border px-4 py-1.5 text-[10px] tracking-[.2em] shadow-lg ${
                       rouletteIsDuplicate
                         ? 'border-sky-200 bg-white/95 text-blue-800'
-                        : 'border-emerald-200 bg-emerald-500 text-white'
+                        : 'border-sky-200 bg-sky-500 text-white'
                     }`
               }`}>
                 {rouletteWinner.rarity === 'lendario'
@@ -1061,7 +1109,7 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
               </p>
               <div
                 id="roulette-result-title"
-                className={`relative min-h-0 w-full flex-1 overflow-hidden rounded-xl border-2 bg-slate-950 shadow-[0_0_70px_rgba(37,99,235,0.3)] ${CARD_RARITY_META[rouletteWinner.rarity].border}`}
+                className={`relative min-h-0 w-full flex-1 overflow-hidden rounded-xl border-2 bg-slate-950 shadow-[0_0_70px_rgba(36, 91, 56,0.3)] ${CARD_RARITY_META[rouletteWinner.rarity].border}`}
               >
                 <img src={cardImage(rouletteWinner)} alt={displayCardCharacterName(rouletteWinner)} className="h-full w-full object-contain" />
                 {rouletteWinner.rarity === 'secreto' && (
@@ -1174,7 +1222,7 @@ export default function ShopModal({ user, onClose, onUpdateUser, playClickSound,
                     confirmPendingPurchase();
                   }}
                   data-sound="cash"
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-blue-700 bg-blue-600 px-4 py-2 text-xs font-black uppercase tracking-wide text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700 sm:text-sm"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-gradient-to-b from-lime-400 via-emerald-500 to-green-600 px-4 py-2 text-xs font-black uppercase tracking-wide text-white shadow-lg shadow-emerald-500/40 transition hover:brightness-110 active:scale-95 sm:text-sm"
                 >
                   <img src="/static/img/icon/confirm-cloud.svg" alt="" className="h-4 w-4 object-contain" />
                   {t('Confirmar', 'Confirm')}
