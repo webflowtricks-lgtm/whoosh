@@ -920,7 +920,7 @@ export interface CharacterSkin {
   id: string;
   name: string;
   nameEn?: string;
-  image: string; // Transparent PNG artwork or WebM video URL/data URL
+  image: string; // PNG/WebP artwork or WebM video URL/data URL
   rarity?: SkinRarity;
 }
 

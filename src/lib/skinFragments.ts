@@ -7,6 +7,7 @@ export const GLOBAL_REQUIRED_CHARACTER_SKINS = {
   naruto: 'naruto-skin-1470',
   sakura: 'sakura-skin-5341',
   sasuke: 'sasuke-skin-3412',
+  'novo-ninja-0158': 'novo-ninja-0158-kakashi-idle',
 } as const;
 const GLOBAL_COMMON_SKIN_IDS = Object.values(GLOBAL_REQUIRED_CHARACTER_SKINS);
 export const SKIN_RARITY_META: Record<SkinRarity, { labelPt: string; labelEn: string; className: string }> = {

@@ -34,7 +34,7 @@ export function enrichCharacters(characters: Character[]): Character[] {
   if (!Array.isArray(characters)) return characters;
   const enriched = characters.map(char => ({
     ...char,
-    skins: char.skins || [],
+    skins: (char.skins || []).filter(skin => !skin.id.startsWith('temporary-bria-idle-')),
     skills: (char.skills || []).map(sk => {
       const s = { ...sk };
       // Remove null properties (explicitly cleared by user)

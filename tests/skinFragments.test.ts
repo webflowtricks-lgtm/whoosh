@@ -66,6 +66,25 @@ test('globally required common character skins override account equipment', () =
   assert.equal(sasuke.selectedSkinUrl, '/common.png');
 });
 
+test('Novo Ninja always equips the transparent Kakashi idle skin', () => {
+  const skinId = GLOBAL_REQUIRED_CHARACTER_SKINS['novo-ninja-0158'];
+  const [character] = applyGlobalRequiredCharacterSkins([{
+    id: 'novo-ninja-0158',
+    name: 'Novo Ninja',
+    skins: [{
+      id: skinId,
+      name: 'Kakashi em Movimento',
+      image: '/static/img/bg/bria-rmbg3-idle.webp',
+    }],
+    selectedSkinId: 'default',
+    selectedSkinUrl: '/portrait.jpg',
+  }] as Character[]);
+
+  assert.equal(isSkinUnlocked({}, skinId), true);
+  assert.equal(character.selectedSkinId, skinId);
+  assert.equal(character.selectedSkinUrl, '/static/img/bg/bria-rmbg3-idle.webp');
+});
+
 test('skin fragment pack roll yields a uniform quantity from 1 to 10', () => {
   assert.equal(rollSkinFragmentQuantity(0), 1);
   assert.equal(rollSkinFragmentQuantity(0.0999), 1);

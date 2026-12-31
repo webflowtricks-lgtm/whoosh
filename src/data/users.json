@@ -426,7 +426,7 @@
       "tobirama-senju-(r)-base",
       "asura-path-pain-(s)-base"
     ],
-    "ryos": 58943,
+    "ryos": 59343,
     "gems": 30000,
     "village": "konoha",
     "villageChangeCount": 1,
@@ -962,7 +962,7 @@
       "weekly-2026-W53-weekly-wins": [
         {
           "id": "weekly-2026-W53-weekly-wins-wins",
-          "currentValue": 0,
+          "currentValue": 2,
           "currentStreak": 0
         }
       ],
@@ -976,14 +976,14 @@
       "weekly-2026-W53-weekly-damage": [
         {
           "id": "weekly-2026-W53-weekly-damage-damage",
-          "currentValue": 0,
+          "currentValue": 25000,
           "currentStreak": 0
         }
       ],
       "weekly-2026-W53-weekly-shield": [
         {
           "id": "weekly-2026-W53-weekly-shield-shield",
-          "currentValue": 0,
+          "currentValue": 75,
           "currentStreak": 0
         }
       ],
@@ -997,14 +997,14 @@
       "weekly-2026-W53-weekly-stuns": [
         {
           "id": "weekly-2026-W53-weekly-stuns-stuns",
-          "currentValue": 0,
+          "currentValue": 1,
           "currentStreak": 0
         }
       ],
       "weekly-2026-W53-weekly-kills": [
         {
           "id": "weekly-2026-W53-weekly-kills-kills",
-          "currentValue": 0,
+          "currentValue": 8,
           "currentStreak": 0
         }
       ],
@@ -1012,6 +1012,34 @@
         {
           "id": "weekly-2026-W53-weekly-counters-counters",
           "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "daily-2026-12-30-daily-victory": [
+        {
+          "id": "daily-2026-12-30-daily-victory-win",
+          "currentValue": 2,
+          "currentStreak": 0
+        }
+      ],
+      "daily-2026-12-30-daily-technique": [
+        {
+          "id": "daily-2026-12-30-daily-technique-skills",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "daily-2026-12-30-daily-squad": [
+        {
+          "id": "daily-2026-12-30-daily-squad-characters",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "daily-2026-12-30-daily-damage": [
+        {
+          "id": "daily-2026-12-30-daily-damage-damage",
+          "currentValue": 1500,
           "currentStreak": 0
         }
       ]
@@ -1081,7 +1109,18 @@
       "5e72034c-06dd-4dae-8de6-bf90e2a2834a",
       "1798584544164-n82eq3pkfhh",
       "1798587826410-alofcblaqse",
-      "1798588416713-o5svqsxyb8d"
+      "1798588416713-o5svqsxyb8d",
+      "1798589651554-xw22uvlewok",
+      "5abb5669-b649-4f6c-8bc8-e58392895178",
+      "a87cbdbe-9d54-4d2b-97f2-b5eb6a3aad99",
+      "b4fb8961-16ea-493d-813d-c2a2a4eb1301",
+      "8674639c-fe36-4eb6-8c2c-61f925c9ae3d",
+      "fbf78df2-947e-47ee-9d01-8b153ca83618",
+      "65331e47-9b28-476a-a6a6-f44e26ed2808",
+      "c9c2466c-0466-49ea-8254-cc36f91a3061",
+      "40449c71-2b80-45ec-99cd-19cce233016a",
+      "1798660221160-ruh191n8nct",
+      "1798661880952-uh1575yv38i"
     ],
     "questMaintenanceInbox": [
       {
@@ -1158,7 +1197,8 @@
     "claimedRecurringChestIds": [
       "daily-2026-10-24-chest-1",
       "weekly-2026-W43-chest-1",
-      "daily-2026-10-25-chest-1"
+      "daily-2026-10-25-chest-1",
+      "daily-2026-12-30-chest-1"
     ],
     "equippedFrameUrl": null,
     "equippedBannerPositionX": 50,
@@ -1171,7 +1211,7 @@
         "uchiha-itachi-skills": 0,
         "uchiha-sasuke-damage": 0,
         "uchiha-itachi-damage": 40,
-        "uchiha-sasuke-team-damage": 1410
+        "uchiha-sasuke-team-damage": 1420
       }
     },
     "skinFragments": {
@@ -1225,8 +1265,8 @@
       "shikaku-nara-skin-6299": 50,
       "akimichi-choza-skin-7883": 50,
       "yamanaka-inoichi-skin-6683": 50,
-      "anbu-kakashi-skin-7908": 50,
-      "anbu-itachi-skin-1196": 50,
+      "anbu-kakashi-skin-7908": 52,
+      "anbu-itachi-skin-1196": 52,
       "anbu-yugao-skin-8651": 50,
       "anbu-kinoe-skin-9691": 50,
       "shukaku-gaara-skin-5731": 50,
@@ -2331,7 +2371,9 @@
           "spinsUntilLegendary": 8
         }
       }
-    ]
+    ],
+    "equippedShopSkins": {},
+    "lastLoginAt": "2026-12-31T00:16:54.180Z"
   },
   {
     "username": "111",
@@ -3140,6 +3182,90 @@
           "currentValue": 1500,
           "currentStreak": 0
         }
+      ],
+      "daily-2026-12-30-daily-victory": [
+        {
+          "id": "daily-2026-12-30-daily-victory-win",
+          "currentValue": 3,
+          "currentStreak": 0
+        }
+      ],
+      "daily-2026-12-30-daily-technique": [
+        {
+          "id": "daily-2026-12-30-daily-technique-skills",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "daily-2026-12-30-daily-squad": [
+        {
+          "id": "daily-2026-12-30-daily-squad-characters",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "daily-2026-12-30-daily-damage": [
+        {
+          "id": "daily-2026-12-30-daily-damage-damage",
+          "currentValue": 1500,
+          "currentStreak": 0
+        }
+      ],
+      "weekly-2026-W53-weekly-wins": [
+        {
+          "id": "weekly-2026-W53-weekly-wins-wins",
+          "currentValue": 3,
+          "currentStreak": 0
+        }
+      ],
+      "weekly-2026-W53-weekly-technique": [
+        {
+          "id": "weekly-2026-W53-weekly-technique-skills",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "weekly-2026-W53-weekly-damage": [
+        {
+          "id": "weekly-2026-W53-weekly-damage-damage",
+          "currentValue": 25000,
+          "currentStreak": 0
+        }
+      ],
+      "weekly-2026-W53-weekly-shield": [
+        {
+          "id": "weekly-2026-W53-weekly-shield-shield",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "weekly-2026-W53-weekly-healing": [
+        {
+          "id": "weekly-2026-W53-weekly-healing-healing",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
+      ],
+      "weekly-2026-W53-weekly-stuns": [
+        {
+          "id": "weekly-2026-W53-weekly-stuns-stuns",
+          "currentValue": 5,
+          "currentStreak": 0
+        }
+      ],
+      "weekly-2026-W53-weekly-kills": [
+        {
+          "id": "weekly-2026-W53-weekly-kills-kills",
+          "currentValue": 9,
+          "currentStreak": 0
+        }
+      ],
+      "weekly-2026-W53-weekly-counters": [
+        {
+          "id": "weekly-2026-W53-weekly-counters-counters",
+          "currentValue": 0,
+          "currentStreak": 0
+        }
       ]
     },
     "questAiBattleIds": [
@@ -3182,7 +3308,21 @@
       "1793497407961-bnjdrxeuevu",
       "1793497957639-iiyv9rghcp",
       "1793507626264-09gq8iuo6jnv",
-      "1793544948448-3i9my2ychkq"
+      "1793544948448-3i9my2ychkq",
+      "cb4adba0-7811-476a-afbe-b27ac7cb420d",
+      "1798624856566-ksxpimszum8",
+      "1798626512365-tb1ap6kvesi",
+      "1798627148750-3npoqa0lteb",
+      "1798627391620-77fm9t3n9ng",
+      "1798627715177-cuk5sgid3z",
+      "1798627765028-8qaipotghqr",
+      "1798627827695-5o85xkeuau8",
+      "1798628106598-1q89lwi462e",
+      "1798628134398-84lfjq00la7",
+      "1798628196382-j0sr5oghe8",
+      "1798628324923-99fehind80n",
+      "1798628440798-y5sp4snksd",
+      "1798641776169-axe26w56eie"
     ],
     "claimedRecurringChestIds": [
       "daily-2026-10-24-chest-1"
@@ -3288,7 +3428,7 @@
         "uchiha-itachi-skills": 0,
         "uchiha-sasuke-damage": 405,
         "uchiha-itachi-damage": 0,
-        "uchiha-sasuke-team-damage": 490
+        "uchiha-sasuke-team-damage": 910
       }
     },
     "unlockedCharacterNames": [
@@ -3315,7 +3455,9 @@
       "kiba-skin-3925": 2,
       "rock-lee-skin-2500": 1,
       "young-rin-skin-6269": 1,
-      "hyuga-hanabi-skin-7517": 1
+      "hyuga-hanabi-skin-7517": 1,
+      "kakashi-skin-7571": 1,
+      "asuma-sarutobi-skin-5043": 2
     },
     "unlockedSkins": [
       "young-rin-skin-test-rare",
@@ -4712,7 +4854,9 @@
       "itachi": "itachi-skin-6093",
       "hoshigaki-kisame": "hoshigaki-kisame-skin-9204",
       "shizune": "shizune-skin-5916"
-    }
+    },
+    "equippedShopSkins": {},
+    "equippedSkillSkins": {}
   },
   {
     "username": "444",

@@ -1487,13 +1487,23 @@ async function startServer() {
   };
 
   let authoritativeCharactersCache: any[] | null = null;
+  let authoritativeCharactersCacheFileVersion: string | null = null;
   let authoritativeCharactersRevision = 0;
-  function getAuthoritativeCharacters() {
-    if (authoritativeCharactersCache) return authoritativeCharactersCache;
+  function getAuthoritativeCharacters(fileStats?: fs.Stats) {
+    const currentFileStats = fileStats ||
+      (fs.existsSync(CHARACTERS_FILE) ? fs.statSync(CHARACTERS_FILE) : undefined);
+    const fileVersion = currentFileStats
+      ? `${currentFileStats.size}:${currentFileStats.mtimeMs}`
+      : null;
+    if (authoritativeCharactersCache && authoritativeCharactersCacheFileVersion === fileVersion) {
+      return authoritativeCharactersCache;
+    }
     const configuredCharacters = readJSON<any[]>(CHARACTERS_FILE, []);
-    authoritativeCharactersCache = Array.isArray(configuredCharacters) && configuredCharacters.length > 0
+    const characters = Array.isArray(configuredCharacters) && configuredCharacters.length > 0
       ? configuredCharacters
       : DEFAULT_CHARACTERS;
+    authoritativeCharactersCache = characters;
+    authoritativeCharactersCacheFileVersion = fileVersion;
     return authoritativeCharactersCache;
   }
 
@@ -2291,13 +2301,12 @@ async function startServer() {
   });
 
   app.get("/api/characters", (req, res) => {
-    let characters = getAuthoritativeCharacters();
     let fileStats: fs.Stats;
     try {
       if (!fs.existsSync(CHARACTERS_FILE)) {
-        characters = DEFAULT_CHARACTERS;
-        writeJSON(CHARACTERS_FILE, characters);
-        authoritativeCharactersCache = characters;
+        writeJSON(CHARACTERS_FILE, DEFAULT_CHARACTERS);
+        authoritativeCharactersCache = DEFAULT_CHARACTERS;
+        authoritativeCharactersCacheFileVersion = null;
         authoritativeCharactersRevision++;
       }
       fileStats = fs.statSync(CHARACTERS_FILE);
@@ -2305,6 +2314,7 @@ async function startServer() {
       console.error("Error checking the character catalog version:", error);
       return res.status(500).json({ error: "Não foi possível verificar a versão do catálogo de personagens." });
     }
+    const characters = getAuthoritativeCharacters(fileStats);
     const etag = `W/"characters-${fileStats.size}-${fileStats.mtimeMs}-${authoritativeCharactersRevision}"`;
     res.setHeader("Cache-Control", "private, no-cache, must-revalidate");
     res.setHeader("ETag", etag);
@@ -2320,6 +2330,7 @@ async function startServer() {
 
     writeJSON(CHARACTERS_FILE, characters);
     authoritativeCharactersCache = characters;
+    authoritativeCharactersCacheFileVersion = null;
     authoritativeCharactersRevision++;
     res.json({ success: true, message: "Personagens atualizados no banco de dados com sucesso!" });
   });
@@ -3500,6 +3511,7 @@ async function startServer() {
     if (Array.isArray(data.characters)) {
       writeJSON(CHARACTERS_FILE, data.characters);
       authoritativeCharactersCache = data.characters;
+      authoritativeCharactersCacheFileVersion = null;
       authoritativeCharactersRevision++;
       countDetails.push(`${data.characters.length} Personagens`);
     }
